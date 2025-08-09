@@ -1,0 +1,47 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.sqlite3
+*.log
+
+# Virtual environment
+venv/
+
+# Node.js / Next.js
+node_modules/
+.next/
+dist/
+out/
+
+# Environment variables
+.env
+*.env
+
+# Kaggle API key
+kaggle.json
+
+# Data folders
+data/
+models/ECG Images of Myocardial Infarction Patients (240x12=2880)/
+models/ECG Images of Patient that have abnormal heartbeat (233x12=2796)/
+models/ECG Images of Patient that have History of MI (172x12=2064)/
+models/Normal Person ECG Images (284x12=3408)/
+
+# Keep model code but ignore weights if any
+*.h5
+*.pt
+*.pth
+*.onnx
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Jupyter
+*.ipynb_checkpoints
