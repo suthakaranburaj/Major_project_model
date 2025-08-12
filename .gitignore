@@ -45,3 +45,5 @@ Thumbs.db
 
 # Jupyter
 *.ipynb_checkpoints
+/mode_data
+/BackUp
