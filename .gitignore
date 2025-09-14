@@ -29,6 +29,15 @@ models/ECG Images of Patient that have abnormal heartbeat (233x12=2796)/
 models/ECG Images of Patient that have History of MI (172x12=2064)/
 models/Normal Person ECG Images (284x12=3408)/
 
+fastapi-app/model_implementation/models/ECG Images of Myocardial Infarction Patients (240x12=2880)/
+fastapi-app/model_implementation/models/ECG Images of Patient that have abnormal heartbeat (233x12=2796)/
+fastapi-app/model_implementation/models/ECG Images of Patient that have History of MI (172x12=2064)/
+fastapi-app/model_implementation/models/Normal Person ECG Images (284x12=3408)/
+BackUp/models/ECG Images of Myocardial Infarction Patients (240x12=2880)/
+BackUp/models/ECG Images of Patient that have abnormal heartbeat (233x12=2796)/
+BackUp/models/ECG Images of Patient that have History of MI (172x12=2064)/
+BackUp/models/Normal Person ECG Images (284x12=3408)/
+
 # Keep model code but ignore weights if any
 *.h5
 *.pt
