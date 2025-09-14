@@ -6,20 +6,18 @@ from tensorflow.keras.preprocessing.image import ImageDataGenerator
 import cv2
 import shutil
 import tempfile
-from scipy import ndimage  # This import might be needed for some image operations
+import math
 
 # Configuration
 IMG_SIZE = (128, 128)
 BATCH_SIZE = 32
-EPOCHS = 10  # Reduced for faster testing
+EPOCHS = 2
 NUM_CLASSES = 4
 CLASS_NAMES = ['Myocardial_Infarction', 'Abnormal_heartbeat', 'History_MI', 'Normal']
 
 def create_data_generators():
-    # Update this path to point to your actual dataset location
     dataset_dir = os.path.join(os.path.dirname(__file__), '..', 'model_implementation', 'models')
     
-    # Map descriptive folder names to class names
     class_folder_map = {
         'Myocardial_Infarction': 'ECG Images of Myocardial Infarction Patients (240x12=2880)',
         'Abnormal_heartbeat': 'ECG Images of Patient that have abnormal heartbeat (233x12=2796)',
@@ -27,7 +25,6 @@ def create_data_generators():
         'Normal': 'Normal Person ECG Images (284x12=3408)'
     }
 
-    # Create a temp folder with subfolders named after CLASS_NAMES
     tmp_dir = tempfile.mkdtemp()
     print(f"Creating temporary directory at: {tmp_dir}")
     
@@ -55,7 +52,8 @@ def create_data_generators():
         target_size=IMG_SIZE,
         batch_size=BATCH_SIZE,
         class_mode='categorical',
-        subset='training'
+        subset='training',
+        shuffle=True
     )
 
     val_generator = train_datagen.flow_from_directory(
@@ -63,13 +61,13 @@ def create_data_generators():
         target_size=IMG_SIZE,
         batch_size=BATCH_SIZE,
         class_mode='categorical',
-        subset='validation'
+        subset='validation',
+        shuffle=False
     )
 
     return train_generator, val_generator, tmp_dir
 
 def create_model(input_shape, num_classes):
-    """Create CNN model architecture"""
     model = models.Sequential([
         layers.Conv2D(32, (3, 3), activation='relu', input_shape=input_shape),
         layers.MaxPooling2D((2, 2)),
@@ -89,41 +87,53 @@ def create_model(input_shape, num_classes):
     return model
 
 def train_model():
-    """Main training function"""
-    # Create data generators
     train_gen, val_gen, tmp_dir = create_data_generators()
     
-    # Create model
-    input_shape = (IMG_SIZE[0], IMG_SIZE[1], 3)  # RGB images
+    input_shape = (IMG_SIZE[0], IMG_SIZE[1], 3)
     model = create_model(input_shape, NUM_CLASSES)
     
-    # Print model summary
     model.summary()
     
-    # Train model
     print("Starting training...")
+    
+    # Calculate steps per epoch and validation steps
+    steps_per_epoch = math.ceil(train_gen.samples / BATCH_SIZE)
+    validation_steps = math.ceil(val_gen.samples / BATCH_SIZE)
+    
+    # Create a callback to save the best model
+    checkpoint_callback = tf.keras.callbacks.ModelCheckpoint(
+        'best_model.keras',
+        monitor='val_accuracy',
+        save_best_only=True,
+        mode='max'
+    )
+    
     history = model.fit(
         train_gen,
         epochs=EPOCHS,
         validation_data=val_gen,
-        steps_per_epoch=train_gen.samples // BATCH_SIZE,
-        validation_steps=val_gen.samples // BATCH_SIZE
+        steps_per_epoch=steps_per_epoch,
+        validation_steps=validation_steps,
+        callbacks=[checkpoint_callback]
     )
     
-    # Save model
-    model.save('ecg_model.keras')    
-    print(f"Model saved as ecg_model.keras")
+    # Evaluate before cleaning up
+    val_loss, val_acc = model.evaluate(val_gen, steps=validation_steps)
+    print(f"\nValidation accuracy: {val_acc:.4f}")
     
-    # Clean up temporary directory
+    # Save model with proper extension
+    model.save('ecg_model.keras')
+    print("Model saved as ecg_model.keras")
+    
+    # Also save weights separately for compatibility
+    model.save_weights('ecg_model_weights.weights.h5')
+    print("Model weights saved as ecg_model_weights.weights.h5")
+    
     try:
         shutil.rmtree(tmp_dir)
         print(f"Cleaned up temporary directory: {tmp_dir}")
     except Exception as e:
         print(f"Error cleaning up temporary directory: {e}")
-    
-    # Evaluate
-    val_loss, val_acc = model.evaluate(val_gen)
-    print(f"\nValidation accuracy: {val_acc:.4f}")
     
     return model
 
