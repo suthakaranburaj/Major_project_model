@@ -2,22 +2,23 @@ import os
 import numpy as np
 import tensorflow as tf
 from tensorflow.keras import layers, models
-from PIL import Image
 from tensorflow.keras.preprocessing.image import ImageDataGenerator
 import cv2
 import shutil
 import tempfile
+from scipy import ndimage  # This import might be needed for some image operations
 
 # Configuration
 IMG_SIZE = (128, 128)
 BATCH_SIZE = 32
-EPOCHS = 20
+EPOCHS = 10  # Reduced for faster testing
 NUM_CLASSES = 4
 CLASS_NAMES = ['Myocardial_Infarction', 'Abnormal_heartbeat', 'History_MI', 'Normal']
 
 def create_data_generators():
-    dataset_dir = "models"  # adjust if needed
-
+    # Update this path to point to your actual dataset location
+    dataset_dir = os.path.join(os.path.dirname(__file__), '..', 'model_implementation', 'models')
+    
     # Map descriptive folder names to class names
     class_folder_map = {
         'Myocardial_Infarction': 'ECG Images of Myocardial Infarction Patients (240x12=2880)',
@@ -28,9 +29,17 @@ def create_data_generators():
 
     # Create a temp folder with subfolders named after CLASS_NAMES
     tmp_dir = tempfile.mkdtemp()
+    print(f"Creating temporary directory at: {tmp_dir}")
+    
     for cname, fname in class_folder_map.items():
-        shutil.copytree(os.path.join(dataset_dir, fname),
-                        os.path.join(tmp_dir, cname))
+        source_dir = os.path.join(dataset_dir, fname)
+        target_dir = os.path.join(tmp_dir, cname)
+        
+        if os.path.exists(source_dir):
+            print(f"Copying {source_dir} to {target_dir}")
+            shutil.copytree(source_dir, target_dir)
+        else:
+            print(f"Warning: Directory not found: {source_dir}")
 
     train_datagen = ImageDataGenerator(
         rescale=1./255,
@@ -57,7 +66,7 @@ def create_data_generators():
         subset='validation'
     )
 
-    return train_generator, val_generator
+    return train_generator, val_generator, tmp_dir
 
 def create_model(input_shape, num_classes):
     """Create CNN model architecture"""
@@ -82,13 +91,17 @@ def create_model(input_shape, num_classes):
 def train_model():
     """Main training function"""
     # Create data generators
-    train_gen, val_gen = create_data_generators()
+    train_gen, val_gen, tmp_dir = create_data_generators()
     
     # Create model
     input_shape = (IMG_SIZE[0], IMG_SIZE[1], 3)  # RGB images
     model = create_model(input_shape, NUM_CLASSES)
     
+    # Print model summary
+    model.summary()
+    
     # Train model
+    print("Starting training...")
     history = model.fit(
         train_gen,
         epochs=EPOCHS,
@@ -100,6 +113,13 @@ def train_model():
     # Save model
     model.save('ecg_model.keras')    
     print(f"Model saved as ecg_model.keras")
+    
+    # Clean up temporary directory
+    try:
+        shutil.rmtree(tmp_dir)
+        print(f"Cleaned up temporary directory: {tmp_dir}")
+    except Exception as e:
+        print(f"Error cleaning up temporary directory: {e}")
     
     # Evaluate
     val_loss, val_acc = model.evaluate(val_gen)
