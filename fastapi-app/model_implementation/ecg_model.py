@@ -11,7 +11,7 @@ import math
 # Configuration
 IMG_SIZE = (128, 128)
 BATCH_SIZE = 32
-EPOCHS = 2
+EPOCHS = 20
 NUM_CLASSES = 4
 CLASS_NAMES = ['Myocardial_Infarction', 'Abnormal_heartbeat', 'History_MI', 'Normal']
 
