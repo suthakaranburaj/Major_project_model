@@ -1,0 +1,195 @@
+{
+  "appName": "CardioFed",
+  "appTagline": "Privacy-Preserving Heart Disease Detection",
+  "home": "Home",
+  "ChatBot": "ChatBot",
+  "research": "Research",
+  "dashboard": "Dashboard",
+  "blog": "Blog",
+  "language": "Language",
+  "login": "Login",
+  "getStarted": "Get Started",
+  "hero": {
+    "badgeText": "🚀 Transforming Heart Health Research",
+    "mainTitlePart1": "Detect Heart Diseases",
+    "mainTitlePart2": "with Federated Learning",
+    "subtitle": "A privacy-preserving platform enabling hospitals to collaboratively train AI models on ECG data without sharing patient records.",
+    "features": [
+      {
+        "icon": "Users",
+        "title": "Collaborative AI",
+        "description": "Multiple hospitals contribute to a shared model while keeping patient data private"
+      },
+      {
+        "icon": "Shield",
+        "title": "Data Privacy",
+        "description": "Patient ECG data stays local, ensuring HIPAA and GDPR compliance"
+      },
+      {
+        "icon": "TrendingUp",
+        "title": "Accurate Predictions",
+        "description": "AI models trained collaboratively provide high-accuracy heart disease detection"
+      },
+      {
+        "icon": "Target",
+        "title": "Research Insights",
+        "description": "Hospitals gain actionable insights while protecting sensitive data"
+      }
+    ],
+    "startLearning": "Explore Platform",
+    "watchDemo": "Watch Demo",
+    "stats": [
+      { "value": "10+", "label": "Participating Hospitals" },
+      { "value": "5K+", "label": "ECG Records Processed" },
+      { "value": "100%", "label": "Patient Data Privacy" },
+      { "value": "AI", "label": "Federated Learning Models" }
+    ]
+  },
+  "features": {
+    "title": "Everything you need for",
+    "titleGradient": "heart disease research",
+    "description": "CardioFed empowers healthcare institutions to collaboratively detect heart conditions using federated learning while maintaining patient confidentiality.",
+    "tabs": [
+      {
+        "id": 0,
+        "title": "Collaborative AI",
+        "description": "Hospitals train a shared model without exchanging raw patient data",
+        "icon": "Users",
+        "color": "from-green-500 to-emerald-600",
+        "featuresList": [
+          "Federated model training",
+          "Secure aggregation of updates",
+          "No raw ECG data sharing",
+          "Improved detection accuracy",
+          "Cross-hospital collaboration",
+          "Privacy-first AI"
+        ]
+      },
+      {
+        "id": 1,
+        "title": "Data Privacy",
+        "description": "Ensure sensitive patient data never leaves the hospital network",
+        "icon": "Shield",
+        "color": "from-blue-500 to-cyan-600",
+        "featuresList": [
+          "HIPAA/GDPR compliant",
+          "Encrypted model updates",
+          "Local data processing",
+          "Anonymized insights",
+          "Patient confidentiality",
+          "Secure federated protocols"
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Accurate Predictions",
+        "description": "AI models trained collaboratively detect heart diseases reliably",
+        "icon": "TrendingUp",
+        "color": "from-orange-500 to-red-600",
+        "featuresList": [
+          "Early disease detection",
+          "ECG-based predictions",
+          "High model accuracy",
+          "Reduced false positives",
+          "Continuous model improvement",
+          "Real-world hospital data validation"
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Research Insights",
+        "description": "Gain actionable insights from federated AI models without compromising data privacy",
+        "icon": "Target",
+        "color": "from-purple-500 to-pink-600",
+        "featuresList": [
+          "Aggregated analytics",
+          "Trends across patient populations",
+          "Support for clinical research",
+          "Data-driven decisions",
+          "Federated model visualization",
+          "AI-assisted diagnosis recommendations"
+        ]
+      }
+    ],
+    "cta": {
+      "ready": "Ready to revolutionize heart disease research?",
+      "start": "Join CardioFed today"
+    },
+    "moreFeaturesTitle": "Additional Capabilities",
+    "additionalFeatures": [
+      {
+        "icon": "Server",
+        "title": "Secure Servers",
+        "description": "Federated computations occur on secure hospital servers",
+        "color": "from-indigo-500 to-purple-600"
+      },
+      {
+        "icon": "Database",
+        "title": "ECG Data Support",
+        "description": "Supports diverse ECG formats for seamless integration",
+        "color": "from-amber-500 to-orange-600"
+      },
+      {
+        "icon": "Users",
+        "title": "Research Collaboration",
+        "description": "Collaborate with multiple hospitals on model development",
+        "color": "from-pink-500 to-rose-600"
+      }
+    ]
+  },
+  "cta": {
+    "badgeText": "🚀 Join hospitals pioneering AI-driven heart health",
+    "mainTitleLine1": "Ready to transform",
+    "mainTitleLine2": "cardiovascular research?",
+    "subtitle": "Participate in CardioFed to improve heart disease detection accuracy while keeping patient data private and secure.",
+    "stats": [
+      { "value": "100%", "label": "Data Privacy Maintained" },
+      { "value": "5x", "label": "AI Model Accuracy Gain" },
+      { "value": "24/7", "label": "Platform Access" }
+    ],
+    "startLearning": "Explore Platform",
+    "watchDemo": "Watch Demo",
+    "testimonials": [
+      {
+        "name": "Dr. Anjali R.",
+        "role": "Cardiologist",
+        "content": "CardioFed allowed our hospital to train AI models collaboratively without sharing sensitive patient records.",
+        "rating": 5
+      },
+      {
+        "name": "Dr. Vikram S.",
+        "role": "Medical Researcher",
+        "content": "The federated learning approach ensures privacy and accuracy, making research scalable across hospitals.",
+        "rating": 5
+      },
+      {
+        "name": "Dr. Neha P.",
+        "role": "Clinical Data Scientist",
+        "content": "Aggregated insights from multiple institutions have improved our diagnostic predictions significantly.",
+        "rating": 5
+      }
+    ],
+    "footerText": "No patient data is shared • Free for research • Secure and compliant"
+  },
+  "footer": {
+    "tagline": "Privacy-Preserving Heart Disease Research",
+    "description": "CardioFed empowers hospitals to collaboratively detect heart conditions using federated AI while maintaining full patient confidentiality.",
+    "quickLinksTitle": "Quick Links",
+    "resourcesTitle": "Resources",
+    "quickLinks": [
+      { "href": "/", "label": "Home" },
+      { "href": "/projects", "label": "Projects" },
+      { "href": "/dashboard", "label": "Dashboard" },
+      { "href": "/blog", "label": "Blog" }
+    ],
+    "resources": [
+      { "href": "#", "label": "Research Papers" },
+      { "href": "#", "label": "AI Guidelines" },
+      { "href": "#", "label": "ECG Data Standards" },
+      { "href": "#", "label": "Support Center" }
+    ],
+    "copyright": "© {{year}} CardioFed. All rights reserved.",
+    "madeWith": "Made with",
+    "forIndia": "for Hospitals & Researchers"
+  }
+}
