@@ -14,8 +14,9 @@ async def predict(file: UploadFile):
         tmp_path = tmp_file.name
     
     try:
-        # model is loaded in main.py and available globally
-        from server.main import model
+        # Import the model from the correct location
+        from app.ml.predict import load_model
+        model = load_model()
         condition, confidence = predict_ecg(tmp_path, model)
         
         return JSONResponse(content={
