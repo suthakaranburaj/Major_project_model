@@ -8,13 +8,13 @@ import cv2
 
 # Configuration
 IMG_SIZE = (128, 128)
-BATCH_SIZE = 124
-EPOCHS = 300
+BATCH_SIZE = 64
+EPOCHS = 128
 NUM_CLASSES = 4
 CLASS_NAMES = ['Myocardial_Infarction', 'Abnormal_heartbeat', 'History_MI', 'Normal']
 
 # Update this path to point to your actual data directory
-DATA_PATH = os.path.join(os.path.dirname(__file__), 'models')
+DATA_PATH = os.path.join(os.path.dirname(__file__), 'BackUp')
 
 def load_and_preprocess_data():
     images = []
