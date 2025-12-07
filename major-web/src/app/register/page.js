@@ -1,350 +1,270 @@
-// // pages/register.js
-// "use client";
+"use client";
 
-// import { useState } from "react";
-// import { useRouter } from "next/navigation";
-// import { sendOTP, verifyOTP, register } from "@/services/authService";
-// import { Sparkles, ArrowRight, Shield, CheckCircle } from "lucide-react";
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import { Eye, EyeOff, ShieldCheck, Sparkles, User, Lock, Mail, Building, Stethoscope, GraduationCap, Briefcase } from "lucide-react";
 
-// export default function RegisterPage() {
-//   const router = useRouter();
-//   const [step, setStep] = useState(1); // 1: Email, 2: OTP, 3: Details
-//   const [loading, setLoading] = useState(false);
-//   const [error, setError] = useState("");
-//   const [success, setSuccess] = useState("");
-//   const [formData, setFormData] = useState({
-//     email: "",
-//     otp: "",
-//     name: "",
-//     phone: "",
-//     password: "",
-//     confirmPassword: "",
-//   });
+const InputField = ({ icon, id, type, placeholder, value, onChange, required = true }) => (
+  <div className="relative">
+    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+      {icon}
+    </div>
+    <input
+      id={id}
+      name={id}
+      type={type}
+      placeholder={placeholder}
+      value={value}
+      onChange={onChange}
+      required={required}
+      className="w-full pl-12 pr-4 py-3 bg-white/10 text-white rounded-lg border border-white/20 focus:ring-2 focus:ring-green-400 focus:border-green-400 transition-all placeholder-gray-400"
+    />
+  </div>
+);
 
-//   const handleChange = (e) => {
-//     setFormData({
-//       ...formData,
-//       [e.target.name]: e.target.value,
-//     });
-//   };
+const PasswordField = ({ id, placeholder, value, onChange }) => {
+  const [showPassword, setShowPassword] = useState(false);
+  return (
+    <div className="relative">
+      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+        <Lock className="w-5 h-5 text-gray-400" />
+      </div>
+      <input
+        id={id}
+        name={id}
+        type={showPassword ? "text" : "password"}
+        placeholder={placeholder}
+        value={value}
+        onChange={onChange}
+        required
+        className="w-full pl-12 pr-12 py-3 bg-white/10 text-white rounded-lg border border-white/20 focus:ring-2 focus:ring-green-400 focus:border-green-400 transition-all placeholder-gray-400"
+      />
+      <button
+        type="button"
+        onClick={() => setShowPassword(!showPassword)}
+        className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-white"
+      >
+        {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+      </button>
+    </div>
+  );
+};
 
-//   const handleSendOTP = async (e) => {
-//     e.preventDefault();
-//     setLoading(true);
-//     setError("");
+const PasswordStrengthIndicator = ({ password }) => {
+  const getStrength = () => {
+    let score = 0;
+    if (password.length >= 8) score++;
+    if (/[A-Z]/.test(password)) score++;
+    if (/[a-z]/.test(password)) score++;
+    if (/[0-9]/.test(password)) score++;
+    if (/[^A-Za-z0-9]/.test(password)) score++;
+    return score;
+  };
 
-//     try {
-//       const response = await sendOTP({ email: formData.email });
-//       console.log(response,'ioweo')
-//       if (response) {
-//         setSuccess("OTP sent to your email!");
-//         setStep(2);
-//       } else {
-//         setError(response.message || "Failed to send OTP");
-//       }
-//     } catch (err) {
-//       setError(err.response?.data?.message || "Something went wrong");
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
+  const strength = getStrength();
+  const color = ["", "bg-red-500", "bg-orange-500", "bg-yellow-500", "bg-blue-500", "bg-green-500"][strength];
+  const width = `${(strength / 5) * 100}%`;
 
-//   const handleVerifyOTP = async (e) => {
-//     e.preventDefault();
-//     setLoading(true);
-//     setError("");
+  return (
+    <div>
+      <div className="h-1.5 w-full bg-white/20 rounded-full mt-1">
+        <div
+          className={`h-full rounded-full transition-all duration-300 ${color}`}
+          style={{ width }}
+        ></div>
+      </div>
+      <p className="text-xs text-gray-400 mt-1">A strong password has uppercase, lowercase, numbers, and symbols.</p>
+    </div>
+  );
+};
 
-//     try {
-//       const response = await verifyOTP({
-//         email: formData.email,
-//         otp: formData.otp,
-//       });
+export default function RegisterPage() {
+  const [formData, setFormData] = useState({
+    email: "",
+    password: "",
+    confirmPassword: "",
+    userType: "Patient",
+    institutionName: "",
+    registrationId: "",
+    agreeTerms: false,
+    agreeDataConsent: false,
+  });
 
-//       if (response) {
-//         setSuccess("OTP verified successfully!");
-//         setStep(3);
-//       } else {
-//         setError(response.message || "Invalid OTP");
-//       }
-//     } catch (err) {
-//       setError(err.response?.data?.message || "Something went wrong");
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
+  const [isProfessional, setIsProfessional] = useState(false);
 
-//   const handleRegister = async (e) => {
-//     e.preventDefault();
-//     setLoading(true);
-//     setError("");
+  useEffect(() => {
+    setIsProfessional(formData.userType === "Doctor" || formData.userType === "Researcher");
+  }, [formData.userType]);
 
-//     // Validate passwords match
-//     if (formData.password !== formData.confirmPassword) {
-//       setError("Passwords do not match");
-//       setLoading(false);
-//       return;
-//     }
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: type === "checkbox" ? checked : value,
+    }));
+  };
 
-//     try {
-//       const response = await register({
-//         name: formData.name,
-//         email: formData.email,
-//         phone: formData.phone,
-//         password: formData.password,
-//       });
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    console.log("Form Submitted", formData);
+    // Handle registration logic here
+  };
 
-//       if (response) {
-//         setSuccess("Registration successful! Redirecting to login...");
-//         // Store token if needed
-//         if (response.data.token) {
-//           localStorage.setItem("token", response.data.token);
-//         }
+  const userTypes = [
+    { value: "Patient", label: "Patient", icon: <User className="w-5 h-5 mr-2" /> },
+    { value: "Doctor", label: "Doctor", icon: <Stethoscope className="w-5 h-5 mr-2" /> },
+    { value: "Researcher", label: "Researcher", icon: <Briefcase className="w-5 h-5 mr-2" /> },
+    { value: "Medical Student", label: "Medical Student", icon: <GraduationCap className="w-5 h-5 mr-2" /> },
+  ];
 
-//         // Redirect to dashboard or login after 2 seconds
-//         setTimeout(() => {
-//           router.push("/dashboard");
-//         }, 2000);
-//       } else {
-//         setError(response.message || "Registration failed");
-//       }
-//     } catch (err) {
-//       setError(err.response?.data?.message || "Something went wrong");
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
+  return (
+    <div className="min-h-screen w-full bg-gray-900 text-white font-sans relative overflow-hidden">
+      {/* Animated Blobs */}
+      <div className="absolute top-0 -left-1/4 w-96 h-96 bg-blue-600 rounded-full mix-blend-screen filter blur-3xl opacity-20 animate-blob"></div>
+      <div className="absolute top-0 -right-1/4 w-96 h-96 bg-green-600 rounded-full mix-blend-screen filter blur-3xl opacity-20 animate-blob animation-delay-2000"></div>
+      <div className="absolute -bottom-8 left-1/3 w-96 h-96 bg-emerald-500 rounded-full mix-blend-screen filter blur-3xl opacity-20 animate-blob animation-delay-4000"></div>
 
-//   return (
-//     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-green-50 py-12 px-4 sm:px-6 lg:px-8">
-//       <div className="max-w-md mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
-//         <div className="px-6 py-8">
-//           <div className="text-center">
-//             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r from-blue-600 to-green-600 mb-6">
-//               <Sparkles className="w-8 h-8 text-white" />
-//             </div>
-//             <h1 className="text-3xl font-bold text-gray-900 mb-2">
-//               Create Your Account
-//             </h1>
-//             <p className="text-gray-600 mb-8">
-//               Join thousands of young Indians mastering financial literacy
-//             </p>
-//           </div>
+      <div className="relative min-h-screen flex items-center justify-center p-4">
+        <div className="w-full max-w-lg bg-gray-800/50 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/10 overflow-hidden">
+          <div className="p-8 sm:p-10">
+            <div className="text-center mb-8">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r from-blue-600 to-green-600 mb-4 shadow-lg">
+                <Sparkles className="w-8 h-8 text-white" />
+              </div>
+              <h1 className="text-3xl font-bold text-white mb-1">Create Secure Account</h1>
+              <p className="text-gray-400">Join the future of ECG diagnostics.</p>
+            </div>
 
-//           {error && (
-//             <div className="mb-6 p-3 bg-red-50 text-red-700 rounded-lg text-sm">
-//               {error}
-//             </div>
-//           )}
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Section: Account Details */}
+              <div>
+                <h2 className="text-lg font-semibold text-green-400 mb-3">Account Details</h2>
+                <div className="space-y-4">
+                  <InputField
+                    icon={<Mail className="w-5 h-5 text-gray-400" />}
+                    id="email"
+                    type="email"
+                    placeholder="Email Address"
+                    value={formData.email}
+                    onChange={handleChange}
+                  />
+                  <PasswordField
+                    id="password"
+                    placeholder="Password"
+                    value={formData.password}
+                    onChange={handleChange}
+                  />
+                  <PasswordStrengthIndicator password={formData.password} />
+                  <PasswordField
+                    id="confirmPassword"
+                    placeholder="Confirm Password"
+                    value={formData.confirmPassword}
+                    onChange={handleChange}
+                  />
+                </div>
+              </div>
 
-//           {success && (
-//             <div className="mb-6 p-3 bg-green-50 text-green-700 rounded-lg text-sm">
-//               {success}
-//             </div>
-//           )}
+              {/* Section: Professional Context */}
+              <div>
+                <h2 className="text-lg font-semibold text-green-400 mb-3">Professional Context</h2>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <User className="w-5 h-5 text-gray-400" />
+                  </div>
+                  <select
+                    id="userType"
+                    name="userType"
+                    value={formData.userType}
+                    onChange={handleChange}
+                    className="w-full pl-12 pr-4 py-3 bg-white/10 text-white rounded-lg border border-white/20 focus:ring-2 focus:ring-green-400 focus:border-green-400 appearance-none"
+                  >
+                    {userTypes.map(type => (
+                      <option key={type.value} value={type.value} className="bg-gray-800">{type.label}</option>
+                    ))}
+                  </select>
+                </div>
 
-//           {/* Step 1: Email Input */}
-//           {step === 1 && (
-//             <form onSubmit={handleSendOTP} className="space-y-6">
-//               <div>
-//                 <label
-//                   htmlFor="email"
-//                   className="block text-sm font-medium text-gray-700 mb-2"
-//                 >
-//                   Email Address
-//                 </label>
-//                 <input
-//                   id="email"
-//                   name="email"
-//                   type="email"
-//                   required
-//                   value={formData.email}
-//                   onChange={handleChange}
-//                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-//                   placeholder="Enter your email"
-//                 />
-//               </div>
+                {isProfessional && (
+                  <div className="space-y-4 mt-4 animate-fade-in-up">
+                    <InputField
+                      icon={<Building className="w-5 h-5 text-gray-400" />}
+                      id="institutionName"
+                      type="text"
+                      placeholder="Hospital/Institution Name"
+                      value={formData.institutionName}
+                      onChange={handleChange}
+                    />
+                    <InputField
+                      icon={<Briefcase className="w-5 h-5 text-gray-400" />}
+                      id="registrationId"
+                      type="text"
+                      placeholder="Registration Number/ID"
+                      value={formData.registrationId}
+                      onChange={handleChange}
+                    />
+                  </div>
+                )}
+              </div>
 
-//               <button
-//                 type="submit"
-//                 disabled={loading}
-//                 className="w-full flex justify-center items-center px-4 py-3 bg-gradient-to-r from-blue-600 to-green-600 text-white font-semibold rounded-lg hover:from-blue-700 hover:to-green-700 transition-all duration-300 shadow-lg hover:shadow-xl disabled:opacity-50"
-//               >
-//                 {loading ? "Sending OTP..." : "Send OTP"}
-//                 <ArrowRight className="w-5 h-5 ml-2" />
-//               </button>
-//             </form>
-//           )}
+              {/* Section: Legal & Security */}
+              <div>
+                 <h2 className="text-lg font-semibold text-green-400 mb-3">Legal & Security</h2>
+                <div className="space-y-4">
+                  <label htmlFor="agreeTerms" className="flex items-start cursor-pointer text-sm text-gray-400">
+                    <input
+                      id="agreeTerms"
+                      name="agreeTerms"
+                      type="checkbox"
+                      checked={formData.agreeTerms}
+                      onChange={handleChange}
+                      required
+                      className="h-5 w-5 rounded border-gray-500 bg-white/20 text-green-500 focus:ring-green-500 mr-3 mt-0.5"
+                    />
+                    <span>I agree to the <Link href="/terms" className="text-green-400 hover:underline">Terms of Service</Link> and <Link href="/privacy" className="text-green-400 hover:underline">Privacy Policy</Link>.</span>
+                  </label>
+                  <label htmlFor="agreeDataConsent" className="flex items-start cursor-pointer text-sm text-gray-400">
+                    <input
+                      id="agreeDataConsent"
+                      name="agreeDataConsent"
+                      type="checkbox"
+                      checked={formData.agreeDataConsent}
+                      onChange={handleChange}
+                      required
+                      className="h-5 w-5 rounded border-gray-500 bg-white/20 text-green-500 focus:ring-green-500 mr-3 mt-0.5"
+                    />
+                    <span>I understand and consent to the use of my uploaded ECG data for diagnostic classification by the AI model.</span>
+                  </label>
+                </div>
+              </div>
 
-//           {/* Step 2: OTP Verification */}
-//           {step === 2 && (
-//             <form onSubmit={handleVerifyOTP} className="space-y-6">
-//               <div>
-//                 <label
-//                   htmlFor="otp"
-//                   className="block text-sm font-medium text-gray-700 mb-2"
-//                 >
-//                   Enter OTP
-//                 </label>
-//                 <input
-//                   id="otp"
-//                   name="otp"
-//                   type="text"
-//                   required
-//                   value={formData.otp}
-//                   onChange={handleChange}
-//                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-//                   placeholder="Enter 6-digit OTP"
-//                   maxLength="6"
-//                 />
-//                 <p className="text-sm text-gray-500 mt-2">
-//                   We've sent a verification code to {formData.email}
-//                 </p>
-//               </div>
+              <button
+                type="submit"
+                className="w-full flex justify-center items-center px-4 py-4 bg-gradient-to-r from-blue-600 to-green-600 text-white font-bold rounded-lg hover:from-blue-700 hover:to-green-700 transition-all duration-300 shadow-lg hover:shadow-xl disabled:opacity-60 transform hover:-translate-y-1"
+                disabled={!formData.agreeTerms || !formData.agreeDataConsent}
+              >
+                Create Secure Account
+                <ShieldCheck className="w-5 h-5 ml-2" />
+              </button>
+            </form>
 
-//               <button
-//                 type="submit"
-//                 disabled={loading}
-//                 className="w-full flex justify-center items-center px-4 py-3 bg-gradient-to-r from-blue-600 to-green-600 text-white font-semibold rounded-lg hover:from-blue-700 hover:to-green-700 transition-all duration-300 shadow-lg hover:shadow-xl disabled:opacity-50"
-//               >
-//                 {loading ? "Verifying..." : "Verify OTP"}
-//                 <CheckCircle className="w-5 h-5 ml-2" />
-//               </button>
+            <div className="mt-8 text-center">
+              <p className="text-sm text-gray-400">
+                Already have an account?{" "}
+                <Link href="/login" className="font-medium text-green-400 hover:underline">
+                  Sign In
+                </Link>
+              </p>
+            </div>
+          </div>
 
-//               <button
-//                 type="button"
-//                 onClick={() => setStep(1)}
-//                 className="w-full text-center text-blue-600 hover:text-blue-800 text-sm font-medium"
-//               >
-//                 Change email address
-//               </button>
-//             </form>
-//           )}
-
-//           {/* Step 3: Registration Details */}
-//           {step === 3 && (
-//             <form onSubmit={handleRegister} className="space-y-6">
-//               <div>
-//                 <label
-//                   htmlFor="name"
-//                   className="block text-sm font-medium text-gray-700 mb-2"
-//                 >
-//                   Full Name
-//                 </label>
-//                 <input
-//                   id="name"
-//                   name="name"
-//                   type="text"
-//                   required
-//                   value={formData.name}
-//                   onChange={handleChange}
-//                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-//                   placeholder="Enter your full name"
-//                 />
-//               </div>
-
-//               <div>
-//                 <label
-//                   htmlFor="phone"
-//                   className="block text-sm font-medium text-gray-700 mb-2"
-//                 >
-//                   Phone Number
-//                 </label>
-//                 <input
-//                   id="phone"
-//                   name="phone"
-//                   type="tel"
-//                   value={formData.phone}
-//                   onChange={handleChange}
-//                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-//                   placeholder="Enter your phone number (optional)"
-//                 />
-//               </div>
-
-//               <div>
-//                 <label
-//                   htmlFor="password"
-//                   className="block text-sm font-medium text-gray-700 mb-2"
-//                 >
-//                   Password
-//                 </label>
-//                 <input
-//                   id="password"
-//                   name="password"
-//                   type="password"
-//                   required
-//                   value={formData.password}
-//                   onChange={handleChange}
-//                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-//                   placeholder="Create a password (min. 6 characters)"
-//                   minLength="6"
-//                 />
-//               </div>
-
-//               <div>
-//                 <label
-//                   htmlFor="confirmPassword"
-//                   className="block text-sm font-medium text-gray-700 mb-2"
-//                 >
-//                   Confirm Password
-//                 </label>
-//                 <input
-//                   id="confirmPassword"
-//                   name="confirmPassword"
-//                   type="password"
-//                   required
-//                   value={formData.confirmPassword}
-//                   onChange={handleChange}
-//                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-//                   placeholder="Confirm your password"
-//                   minLength="6"
-//                 />
-//               </div>
-
-//               <div className="flex items-center">
-//                 <Shield className="w-5 h-5 text-green-500 mr-2" />
-//                 <span className="text-sm text-gray-600">
-//                   Your data is securely encrypted and protected
-//                 </span>
-//               </div>
-
-//               <button
-//                 type="submit"
-//                 disabled={loading}
-//                 className="w-full flex justify-center items-center px-4 py-3 bg-gradient-to-r from-blue-600 to-green-600 text-white font-semibold rounded-lg hover:from-blue-700 hover:to-green-700 transition-all duration-300 shadow-lg hover:shadow-xl disabled:opacity-50"
-//               >
-//                 {loading ? "Creating Account..." : "Create Account"}
-//                 <Sparkles className="w-5 h-5 ml-2" />
-//               </button>
-//             </form>
-//           )}
-
-//           <div className="mt-6 text-center">
-//             <p className="text-sm text-gray-600">
-//               Already have an account?{" "}
-//               <a
-//                 href="/login"
-//                 className="font-medium text-blue-600 hover:text-blue-800"
-//               >
-//                 Sign in
-//               </a>
-//             </p>
-//           </div>
-//         </div>
-
-//         <div className="px-6 py-4 bg-gray-50 border-t border-gray-200">
-//           <div className="flex items-center">
-//             <div className="flex-shrink-0">
-//               <Shield className="h-5 w-5 text-green-500" />
-//             </div>
-//             <div className="ml-3">
-//               <p className="text-sm text-gray-600">
-//                 <span className="font-medium">100% secure</span> - We never
-//                 share your financial data
-//               </p>
-//             </div>
-//           </div>
-//         </div>
-//       </div>
-//     </div>
-//   );
-// }
+          <div className="px-6 py-4 bg-black/20 border-t border-white/10">
+            <Link href="/setup-2fa" className="group flex items-center justify-center text-sm text-gray-400 hover:text-white transition-colors">
+              <ShieldCheck className="w-5 h-5 text-green-500 mr-2" />
+              Set up Two-Factor Authentication (Recommended)
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
