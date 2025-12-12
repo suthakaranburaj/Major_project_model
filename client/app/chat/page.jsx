@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Send } from "lucide-react";
 
-import { ChatInterface } from "@/chat-components/index";
+import { ChatInterface } from "@/components/chat-components/index";
 import AuthRequired from "@/components/auth/AuthRequired";
 
 // Animation variants
@@ -169,7 +169,7 @@ export default function ChatPage() {
         )}
 
         {/* 2. Show AuthRequired if not authenticated */}
-        {!isLoading && !isAuthenticated && (
+        {/* {!isLoading && !isAuthenticated && (
           <motion.div
             key="auth-required"
             variants={FADE_IN_VARIANTS}
@@ -180,10 +180,10 @@ export default function ChatPage() {
           >
             <AuthRequired />
           </motion.div>
-        )}
+        )} */}
 
         {/* 3. Render chat interface if authenticated */}
-        {!isLoading && isAuthenticated && (
+        {/* {!isLoading && isAuthenticated && ( */}
           <motion.div
             key="chat-interface"
             variants={FADE_IN_VARIANTS}
@@ -197,7 +197,7 @@ export default function ChatPage() {
               setIsSidebarOpen={setIsSidebarOpen}
             />
           </motion.div>
-        )}
+        {/* )} */}
       </AnimatePresence>
     </div>
   );
