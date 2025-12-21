@@ -8,7 +8,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Menu, X, User, LogOut, Heart, ChevronDown } from "lucide-react";
 import { useToast } from "@/components/ui/ToastProvider";
-
+import { LanguageSwitcher } from "../LanguageSwitcher";
 export function Navbar() {
   const { user, logout, loading } = useAuth();
   const pathname = usePathname();
@@ -353,6 +353,7 @@ export function Navbar() {
           "div",
           { className: "flex items-center space-x-3" },
           React.createElement(ThemeToggle),
+          React.createElement(LanguageSwitcher),
           React.createElement(
             "div",
             { className: "hidden md:flex items-center space-x-3" },
