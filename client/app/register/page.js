@@ -143,22 +143,11 @@ export default function RegisterPage() {
     email: "",
     password: "",
     confirmPassword: "",
-    userType: "Patient",
-    institutionName: "",
-    registrationId: "",
     agreeTerms: false,
     agreeDataConsent: false,
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-
-  const [isProfessional, setIsProfessional] = useState(false);
-
-  useEffect(() => {
-    setIsProfessional(
-      formData.userType === "Doctor" || formData.userType === "Researcher"
-    );
-  }, [formData.userType]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -188,8 +177,6 @@ export default function RegisterPage() {
     const payload = {
       email: formData.email,
       password: formData.password,
-      name:
-        formData.userType === "Patient" ? "" : formData.institutionName || "",
     };
 
     try {
@@ -235,29 +222,6 @@ export default function RegisterPage() {
     onError: handleGoogleError,
     flow: "implicit",
   });
-
-  const userTypes = [
-    {
-      value: "Patient",
-      label: "Patient",
-      icon: <User className="w-5 h-5 text-slate-400" />,
-    },
-    {
-      value: "Doctor",
-      label: "Doctor",
-      icon: <Stethoscope className="w-5 h-5 text-slate-400" />,
-    },
-    {
-      value: "Researcher",
-      label: "Researcher",
-      icon: <Briefcase className="w-5 h-5 text-slate-400" />,
-    },
-    {
-      value: "Medical Student",
-      label: "Medical Student",
-      icon: <GraduationCap className="w-5 h-5 text-slate-400" />,
-    },
-  ];
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4 pt-16 mt-10">
@@ -354,85 +318,6 @@ export default function RegisterPage() {
                     onChange={handleChange}
                   />
                 </div>
-              </div>
-            </div>
-
-            {/* Section: Professional Context */}
-            <div>
-              <h2 className="text-lg font-semibold text-emerald-600 dark:text-emerald-400 mb-3">
-                Professional Context
-              </h2>
-              <div>
-                <label
-                  htmlFor="userType"
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
-                >
-                  User Type
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <User className="h-5 w-5 text-slate-400" />
-                  </div>
-                  <select
-                    id="userType"
-                    name="userType"
-                    value={formData.userType}
-                    onChange={handleChange}
-                    className="block w-full pl-10 pr-3 py-2.5 bg-slate-50/50 dark:bg-slate-800/40 text-slate-900 dark:text-slate-50 rounded-lg ring-1 ring-inset ring-slate-900/10 dark:ring-slate-100/10 focus:ring-2 focus:ring-inset focus:ring-emerald-500 transition-all duration-200 appearance-none"
-                  >
-                    {userTypes.map((type) => (
-                      <option
-                        key={type.value}
-                        value={type.value}
-                        className="bg-white dark:bg-slate-800"
-                      >
-                        {type.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {isProfessional && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    transition={{ duration: 0.3 }}
-                    className="space-y-4 mt-4 overflow-hidden"
-                  >
-                    <div>
-                      <label
-                        htmlFor="institutionName"
-                        className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
-                      >
-                        Hospital/Institution Name
-                      </label>
-                      <InputField
-                        icon={<Building className="h-5 w-5 text-slate-400" />}
-                        id="institutionName"
-                        type="text"
-                        placeholder="e.g., Mayo Clinic"
-                        value={formData.institutionName}
-                        onChange={handleChange}
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor="registrationId"
-                        className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
-                      >
-                        Registration Number/ID
-                      </label>
-                      <InputField
-                        icon={<Briefcase className="h-5 w-5 text-slate-400" />}
-                        id="registrationId"
-                        type="text"
-                        placeholder="e.g., MD-123456"
-                        value={formData.registrationId}
-                        onChange={handleChange}
-                      />
-                    </div>
-                  </motion.div>
-                )}
               </div>
             </div>
 
