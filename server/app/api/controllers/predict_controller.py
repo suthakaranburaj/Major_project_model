@@ -1,6 +1,5 @@
 from fastapi import HTTPException, UploadFile
 from fastapi.responses import JSONResponse
-from app.ml.predict import predict_ecg
 import tempfile
 import os
 
@@ -14,8 +13,8 @@ async def predict(file: UploadFile):
         tmp_path = tmp_file.name
     
     try:
-        # Import the model from the correct location
-        from app.ml.predict import load_model
+        # Import ML helper lazily so server can start without ML deps
+        from app.ml.predict import load_model, predict_ecg
         model = load_model()
         condition, confidence = predict_ecg(tmp_path, model)
         

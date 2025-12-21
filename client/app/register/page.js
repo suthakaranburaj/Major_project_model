@@ -17,6 +17,9 @@ import {
   Briefcase,
 } from "lucide-react";
 import { Navbar } from "@/components/layout/Navbar";
+import { apiClient } from "@/helper/commonHelper";
+import { useRouter } from "next/navigation";
+import { useToast } from "@/components/ui/ToastProvider";
 
 const FADE_IN_STAGGER_VARIANTS = {
   hidden: { opacity: 0, y: 20 },
@@ -125,6 +128,8 @@ const PasswordStrengthIndicator = ({ password }) => {
 };
 
 export default function RegisterPage() {
+  const router = useRouter();
+  const { showToast } = useToast();
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -152,10 +157,28 @@ export default function RegisterPage() {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Form Submitted", formData);
-    // Handle registration logic here
+    // Basic client-side validation
+    if (formData.password !== formData.confirmPassword) {
+      showToast("Passwords do not match", "error");
+      return;
+    }
+
+    const payload = {
+      email: formData.email,
+      password: formData.password,
+      name: formData.userType === "Patient" ? "" : formData.institutionName || "",
+    };
+
+    const { data, error } = await apiClient.post("/users/create", payload);
+    if (error) {
+      showToast(error || "Registration failed", "error");
+      return;
+    }
+
+    showToast("Account created — please sign in", "success");
+    router.push("/login");
   };
 
   const userTypes = [
