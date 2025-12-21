@@ -476,7 +476,7 @@ export function Navbar() {
                       {
                         href: "/register",
                         className:
-                          "px-4 py-2 rounded-md text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors",
+                          "px-4 py-2 rounded-md text-sm font-semibold text-white bg-green-600 hover:bg-green-700 transition-colors",
                       },
                       "Get Started"
                     )
@@ -611,7 +611,7 @@ export function Navbar() {
                           {
                             href: "/register",
                             className:
-                              "block w-full text-center px-3 py-3 rounded-md text-base font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors",
+                              "block w-full text-center px-3 py-3 rounded-md text-base font-semibold text-white bg-green-600 hover:bg-green-700 transition-colors",
                             onClick: () => setIsMobileMenuOpen(false),
                           },
                           "Get Started"
