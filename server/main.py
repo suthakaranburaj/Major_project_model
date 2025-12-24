@@ -1,84 +1,106 @@
-# app.py
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes.predict import router as predict_router
-from app.api.routes.auth import router as auth_router
+from app.api.routes.users import router as users_router
+# from app.api.middleware.auth_middleware import auth_middleware
+from app.middleware.auth_middleware import auth_middleware
 from app.core.config import settings
+from app.db.mongodb import mongodb
 from contextlib import asynccontextmanager
-from app.ml.predict import load_model
-from app.db.mongodb import mongodb  # Import MongoDB
 import logging
 
-# Setup logging
-logging.basicConfig(level=logging.INFO)
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
 logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Load ML model on startup
-    global model
-    try:
-        model = load_model()
-        logger.info("ML Model loaded successfully")
-    except Exception as e:
-        logger.error(f"Error loading ML model: {e}")
-        raise
+    # Startup
+    logger.info("Starting up...")
     
-    # Connect to MongoDB on startup
+    # Connect to MongoDB
     try:
         await mongodb.connect_to_mongo()
         logger.info("MongoDB connected successfully")
     except Exception as e:
-        logger.error(f"Error connecting to MongoDB: {e}")
-        raise
+        logger.error(f"Failed to connect to MongoDB: {e}")
+        # Don't raise - allow server to start for health checks
+    
+    # Load ML model if available
+    global model
+    try:
+        # Lazy import to avoid TensorFlow dependency if not installed
+        from app.ml.predict import load_model
+        model = load_model()
+        logger.info("ML model loaded successfully")
+    except ImportError:
+        model = None
+        logger.warning("ML model not available - TensorFlow may not be installed")
+    except Exception as e:
+        model = None
+        logger.error(f"Error loading ML model: {e}")
     
     yield
     
-    # Clean up on shutdown
-    model = None
+    # Shutdown
+    logger.info("Shutting down...")
     await mongodb.close_mongo_connection()
-    logger.info("MongoDB connection closed")
+    model = None
+    logger.info("Cleanup completed")
 
 app = FastAPI(
-    title="ECG Classification API", 
+    title="ECG Classification API",
     version="1.0",
-    lifespan=lifespan
+    description="ECG classification API with authentication and Google OAuth",
+    lifespan=lifespan,
+    docs_url="/docs",
+    redoc_url="/redoc"
 )
 
-# Enable CORS
+# Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-CSRF-Token"]
 )
 
+# Add auth middleware
+app.middleware("http")(auth_middleware)
+
 # Include routers
+app.include_router(users_router)
 app.include_router(predict_router, prefix="/api/v1")
-app.include_router(auth_router, prefix="/api/v1")
 
 @app.get("/")
 async def root():
-    return {"message": "ECG Classification API", "status": "running"}
+    return {
+        "message": "ECG Classification API",
+        "version": "1.0",
+        "docs": "/docs",
+        "health": "/health"
+    }
 
 @app.get("/health")
 async def health_check():
-    # Check both ML model and MongoDB
+    # Check MongoDB connection
+    mongo_status = "healthy"
     try:
-        # Check MongoDB
-        db = mongodb.get_database()
-        await db.command("ping")
-        mongo_status = "connected"
-    except Exception as e:
-        mongo_status = f"disconnected: {str(e)}"
+        await mongodb.client.admin.command('ping')
+    except Exception:
+        mongo_status = "unhealthy"
+    
+    # Check ML model status
+    model_status = "loaded" if model else "not_loaded"
     
     return {
         "status": "healthy",
-        "ml_model": "loaded" if model else "not loaded",
-        "mongodb": mongo_status
+        "mongodb": mongo_status,
+        "model": model_status,
+        "timestamp": datetime.now().isoformat()
     }
-
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)

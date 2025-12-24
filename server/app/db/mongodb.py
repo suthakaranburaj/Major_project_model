@@ -1,8 +1,8 @@
-# app/db/mongodb.py
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 from app.core.config import settings
-from typing import Optional
+from typing import Optional, List, Dict, Any
 import logging
+from bson import ObjectId
 
 logger = logging.getLogger(__name__)
 
@@ -17,18 +17,36 @@ class MongoDB:
             cls.client = AsyncIOMotorClient(
                 settings.MONGODB_URL,
                 maxPoolSize=100,
-                minPoolSize=10
+                minPoolSize=10,
+                serverSelectionTimeoutMS=5000
             )
             cls.db = cls.client[settings.MONGODB_DATABASE]
-            logger.info("Connected to MongoDB successfully")
             
             # Test the connection
             await cls.client.admin.command('ping')
-            logger.info("MongoDB ping successful")
+            logger.info("Connected to MongoDB successfully")
+            
+            # Create indexes
+            await cls.create_indexes()
             
         except Exception as e:
             logger.error(f"Failed to connect to MongoDB: {e}")
             raise
+    
+    @classmethod
+    async def create_indexes(cls):
+        """Create necessary indexes"""
+        if cls.db:
+            # User collection indexes
+            await cls.db[settings.MONGODB_USERS_COLLECTION].create_index("email", unique=True)
+            await cls.db[settings.MONGODB_USERS_COLLECTION].create_index("google_id", sparse=True)
+            await cls.db[settings.MONGODB_USERS_COLLECTION].create_index("created_at")
+            
+            # Session collection indexes
+            await cls.db[settings.MONGODB_SESSIONS_COLLECTION].create_index("user_id")
+            await cls.db[settings.MONGODB_SESSIONS_COLLECTION].create_index("expires_at", expireAfterSeconds=0)
+            
+            logger.info("MongoDB indexes created")
     
     @classmethod
     async def close_mongo_connection(cls):
@@ -50,7 +68,95 @@ class MongoDB:
         if cls.db is None:
             raise RuntimeError("Database not initialized. Call connect_to_mongo first.")
         return cls.db[collection_name]
-
+    
+    # User operations
+    @classmethod
+    async def create_user(cls, user_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Create a new user"""
+        collection = cls.get_collection(settings.MONGODB_USERS_COLLECTION)
+        result = await collection.insert_one(user_data)
+        user_data["_id"] = result.inserted_id
+        return user_data
+    
+    @classmethod
+    async def find_user_by_email(cls, email: str) -> Optional[Dict[str, Any]]:
+        """Find user by email"""
+        collection = cls.get_collection(settings.MONGODB_USERS_COLLECTION)
+        return await collection.find_one({"email": email})
+    
+    @classmethod
+    async def find_user_by_id(cls, user_id: str) -> Optional[Dict[str, Any]]:
+        """Find user by ID"""
+        collection = cls.get_collection(settings.MONGODB_USERS_COLLECTION)
+        return await collection.find_one({"_id": ObjectId(user_id)})
+    
+    @classmethod
+    async def find_user_by_google_id(cls, google_id: str) -> Optional[Dict[str, Any]]:
+        """Find user by Google ID"""
+        collection = cls.get_collection(settings.MONGODB_USERS_COLLECTION)
+        return await collection.find_one({"google_id": google_id})
+    
+    @classmethod
+    async def update_user(cls, user_id: str, update_data: Dict[str, Any]) -> bool:
+        """Update user data"""
+        collection = cls.get_collection(settings.MONGODB_USERS_COLLECTION)
+        update_data["updated_at"] = datetime.now(pytz.UTC)
+        result = await collection.update_one(
+            {"_id": ObjectId(user_id)},
+            {"$set": update_data}
+        )
+        return result.modified_count > 0
+    
+    @classmethod
+    async def add_refresh_token(cls, user_id: str, refresh_token: str) -> bool:
+        """Add refresh token to user"""
+        collection = cls.get_collection(settings.MONGODB_USERS_COLLECTION)
+        result = await collection.update_one(
+            {"_id": ObjectId(user_id)},
+            {"$push": {"refresh_tokens": refresh_token}}
+        )
+        return result.modified_count > 0
+    
+    @classmethod
+    async def remove_refresh_token(cls, user_id: str, refresh_token: str) -> bool:
+        """Remove refresh token from user"""
+        collection = cls.get_collection(settings.MONGODB_USERS_COLLECTION)
+        result = await collection.update_one(
+            {"_id": ObjectId(user_id)},
+            {"$pull": {"refresh_tokens": refresh_token}}
+        )
+        return result.modified_count > 0
+    
+    @classmethod
+    async def remove_all_refresh_tokens(cls, user_id: str) -> bool:
+        """Remove all refresh tokens from user"""
+        collection = cls.get_collection(settings.MONGODB_USERS_COLLECTION)
+        result = await collection.update_one(
+            {"_id": ObjectId(user_id)},
+            {"$set": {"refresh_tokens": []}}
+        )
+        return result.modified_count > 0
+    
+    # Session operations
+    @classmethod
+    async def create_session(cls, session_data: Dict[str, Any]) -> str:
+        """Create a new session"""
+        collection = cls.get_collection(settings.MONGODB_SESSIONS_COLLECTION)
+        result = await collection.insert_one(session_data)
+        return str(result.inserted_id)
+    
+    @classmethod
+    async def find_session(cls, session_id: str) -> Optional[Dict[str, Any]]:
+        """Find session by ID"""
+        collection = cls.get_collection(settings.MONGODB_SESSIONS_COLLECTION)
+        return await collection.find_one({"_id": ObjectId(session_id)})
+    
+    @classmethod
+    async def delete_session(cls, session_id: str) -> bool:
+        """Delete a session"""
+        collection = cls.get_collection(settings.MONGODB_SESSIONS_COLLECTION)
+        result = await collection.delete_one({"_id": ObjectId(session_id)})
+        return result.deleted_count > 0
 
 # Create an instance to be used throughout the application
 mongodb = MongoDB()
