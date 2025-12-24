@@ -51,3 +51,5 @@ Install dependencies
 
 bash
 pip install tensorflow pillow numpy opencv-python
+
+BACKEND RUN COMMAND: uvicorn app.main:app --reload --host 0.0.0.0 --port 8000                                                                             

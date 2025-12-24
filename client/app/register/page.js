@@ -12,10 +12,6 @@ import {
   User,
   Lock,
   Mail,
-  Building,
-  Stethoscope,
-  GraduationCap,
-  Briefcase,
   AlertCircle,
   ArrowRight,
 } from "lucide-react";
@@ -23,16 +19,14 @@ import { Navbar } from "@/components/layout/Navbar";
 import { apiClient } from "@/helper/commonHelper";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useGoogleLogin } from "@react-oauth/google";
+import { useAuth } from "@/components/auth/AuthProvider";
 
-// Animation variants from the Hero component
 const FADE_IN_STAGGER_VARIANTS = {
   hidden: { opacity: 0, y: 20 },
   show: {
     opacity: 1,
     y: 0,
-    transition: {
-      staggerChildren: 0.1,
-    },
+    transition: { staggerChildren: 0.1 },
   },
 };
 
@@ -139,10 +133,12 @@ const PasswordStrengthIndicator = ({ password }) => {
 export default function RegisterPage() {
   const router = useRouter();
   const { showToast } = useToast();
+  const { register } = useAuth();
   const [formData, setFormData] = useState({
     email: "",
     password: "",
     confirmPassword: "",
+    name: "",
     agreeTerms: false,
     agreeDataConsent: false,
   });
@@ -174,20 +170,22 @@ export default function RegisterPage() {
     setIsLoading(true);
     setError("");
 
-    const payload = {
-      email: formData.email,
-      password: formData.password,
-    };
-
     try {
-      const { data, error } = await apiClient.post("/users/create", payload);
-      if (error) {
-        setError(error || "Registration failed");
-        return;
-      }
+      const response = await register({
+        email: formData.email,
+        password: formData.password,
+        name: formData.name || undefined,
+      });
 
-      showToast("Account created successfully! Please sign in.", "success");
-      router.push("/login");
+      if (response.success) {
+        showToast(
+          "Account created successfully! You are now signed in.",
+          "success"
+        );
+        router.push("/");
+      } else {
+        setError(response.error || "Registration failed");
+      }
     } catch (err) {
       setError("Registration failed. Please try again.");
       console.error(err);
@@ -200,11 +198,16 @@ export default function RegisterPage() {
     setIsLoading(true);
     setError("");
     try {
-      // Handle Google registration
-      // You'll need to implement this based on your backend
-      console.log("Google registration response:", response);
-      showToast("Google registration successful!", "success");
-      router.push("/");
+      const result = await apiClient.post("/api/v1/auth/google", {
+        token: response.access_token,
+      });
+      if (result.data) {
+        localStorage.setItem("user", JSON.stringify(result.data.user));
+        showToast("Google registration successful!", "success");
+        router.push("/");
+      } else {
+        setError(result.error || "Google registration failed");
+      }
     } catch (err) {
       console.error("Google registration error:", err);
       setError("Google registration failed. Please try again.");
@@ -225,7 +228,6 @@ export default function RegisterPage() {
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4 pt-16 mt-10">
-      {/* Background decorative element matching Login page */}
       <Navbar />
       <div
         className="absolute inset-0 -z-10 bg-[radial-gradient(45rem_45rem_at_50%_50%,_theme(colors.emerald.100),_transparent_80%)] dark:bg-[radial-gradient(45rem_45rem_at_50%_50%,_theme(colors.emerald.950/40%),_transparent_80%)]"
@@ -238,7 +240,6 @@ export default function RegisterPage() {
         variants={FADE_IN_STAGGER_VARIANTS}
         className="max-w-lg w-full"
       >
-        {/* Register Form Card */}
         <motion.div
           variants={FADE_IN_UP_VARIANTS}
           className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-lg ring-1 ring-slate-900/10 dark:ring-slate-100/10 rounded-2xl shadow-2xl p-8"
@@ -265,118 +266,127 @@ export default function RegisterPage() {
               </div>
             )}
 
-            {/* Section: Account Details */}
+            {/* Name Field (Optional) */}
             <div>
-              <h2 className="text-lg font-semibold text-emerald-600 dark:text-emerald-400 mb-3">
-                Account Details
-              </h2>
-              <div className="space-y-4">
-                <div>
-                  <label
-                    htmlFor="email"
-                    className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
-                  >
-                    Email Address
-                  </label>
-                  <InputField
-                    icon={<Mail className="h-5 w-5 text-slate-400" />}
-                    id="email"
-                    type="email"
-                    placeholder="you@example.com"
-                    value={formData.email}
-                    onChange={handleChange}
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="password"
-                    className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
-                  >
-                    Password
-                  </label>
-                  <PasswordField
-                    id="password"
-                    placeholder="••••••••"
-                    value={formData.password}
-                    onChange={handleChange}
-                  />
-                  <PasswordStrengthIndicator password={formData.password} />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="confirmPassword"
-                    className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
-                  >
-                    Confirm Password
-                  </label>
-                  <PasswordField
-                    id="confirmPassword"
-                    placeholder="••••••••"
-                    value={formData.confirmPassword}
-                    onChange={handleChange}
-                  />
-                </div>
-              </div>
+              <label
+                htmlFor="name"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
+              >
+                Full Name (Optional)
+              </label>
+              <InputField
+                icon={<User className="h-5 w-5 text-slate-400" />}
+                id="name"
+                type="text"
+                placeholder="John Doe"
+                value={formData.name}
+                onChange={handleChange}
+                required={false}
+              />
             </div>
 
-            {/* Section: Legal & Security */}
+            {/* Email Field */}
             <div>
-              <h2 className="text-lg font-semibold text-emerald-600 dark:text-emerald-400 mb-3">
-                Legal & Security
-              </h2>
-              <div className="space-y-4">
-                <label
-                  htmlFor="agreeTerms"
-                  className="flex items-start cursor-pointer text-sm text-slate-600 dark:text-slate-400"
-                >
-                  <input
-                    id="agreeTerms"
-                    name="agreeTerms"
-                    type="checkbox"
-                    checked={formData.agreeTerms}
-                    onChange={handleChange}
-                    required
-                    className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 text-emerald-500 focus:ring-emerald-500 mr-3 mt-0.5"
-                  />
-                  <span>
-                    I agree to the{" "}
-                    <Link
-                      href="/terms"
-                      className="text-emerald-600 dark:text-emerald-400 hover:underline"
-                    >
-                      Terms of Service
-                    </Link>{" "}
-                    and{" "}
-                    <Link
-                      href="/privacy"
-                      className="text-emerald-600 dark:text-emerald-400 hover:underline"
-                    >
-                      Privacy Policy
-                    </Link>
-                    .
-                  </span>
-                </label>
-                <label
-                  htmlFor="agreeDataConsent"
-                  className="flex items-start cursor-pointer text-sm text-slate-600 dark:text-slate-400"
-                >
-                  <input
-                    id="agreeDataConsent"
-                    name="agreeDataConsent"
-                    type="checkbox"
-                    checked={formData.agreeDataConsent}
-                    onChange={handleChange}
-                    required
-                    className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 text-emerald-500 focus:ring-emerald-500 mr-3 mt-0.5"
-                  />
-                  <span>
-                    I understand and consent to the use of my uploaded ECG data
-                    for diagnostic classification by the AI model.
-                  </span>
-                </label>
-              </div>
+              <label
+                htmlFor="email"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
+              >
+                Email Address
+              </label>
+              <InputField
+                icon={<Mail className="h-5 w-5 text-slate-400" />}
+                id="email"
+                type="email"
+                placeholder="you@example.com"
+                value={formData.email}
+                onChange={handleChange}
+              />
+            </div>
+
+            {/* Password Field */}
+            <div>
+              <label
+                htmlFor="password"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
+              >
+                Password
+              </label>
+              <PasswordField
+                id="password"
+                placeholder="••••••••"
+                value={formData.password}
+                onChange={handleChange}
+              />
+              <PasswordStrengthIndicator password={formData.password} />
+            </div>
+
+            {/* Confirm Password Field */}
+            <div>
+              <label
+                htmlFor="confirmPassword"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
+              >
+                Confirm Password
+              </label>
+              <PasswordField
+                id="confirmPassword"
+                placeholder="••••••••"
+                value={formData.confirmPassword}
+                onChange={handleChange}
+              />
+            </div>
+
+            {/* Legal & Security */}
+            <div className="space-y-4">
+              <label
+                htmlFor="agreeTerms"
+                className="flex items-start cursor-pointer text-sm text-slate-600 dark:text-slate-400"
+              >
+                <input
+                  id="agreeTerms"
+                  name="agreeTerms"
+                  type="checkbox"
+                  checked={formData.agreeTerms}
+                  onChange={handleChange}
+                  required
+                  className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 text-emerald-500 focus:ring-emerald-500 mr-3 mt-0.5"
+                />
+                <span>
+                  I agree to the{" "}
+                  <Link
+                    href="/terms"
+                    className="text-emerald-600 dark:text-emerald-400 hover:underline"
+                  >
+                    Terms of Service
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    href="/privacy"
+                    className="text-emerald-600 dark:text-emerald-400 hover:underline"
+                  >
+                    Privacy Policy
+                  </Link>
+                  .
+                </span>
+              </label>
+              <label
+                htmlFor="agreeDataConsent"
+                className="flex items-start cursor-pointer text-sm text-slate-600 dark:text-slate-400"
+              >
+                <input
+                  id="agreeDataConsent"
+                  name="agreeDataConsent"
+                  type="checkbox"
+                  checked={formData.agreeDataConsent}
+                  onChange={handleChange}
+                  required
+                  className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 text-emerald-500 focus:ring-emerald-500 mr-3 mt-0.5"
+                />
+                <span>
+                  I understand and consent to the use of my uploaded ECG data
+                  for diagnostic classification by the AI model.
+                </span>
+              </label>
             </div>
 
             {/* Submit Button */}

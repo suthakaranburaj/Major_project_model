@@ -17,16 +17,15 @@ import {
 } from "lucide-react";
 import { loginUser } from "@/services/auth/authServices";
 import { useGoogleLogin } from "@react-oauth/google";
+import { useAuth } from "@/components/auth/AuthProvider";
 
-// Animation variants from the Hero component
+// Animation variants
 const FADE_IN_STAGGER_VARIANTS = {
   hidden: { opacity: 0, y: 20 },
   show: {
     opacity: 1,
     y: 0,
-    transition: {
-      staggerChildren: 0.1,
-    },
+    transition: { staggerChildren: 0.1 },
   },
 };
 
@@ -41,6 +40,7 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const router = useRouter();
+  const { login } = useAuth();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -53,28 +53,20 @@ export default function LoginPage() {
     setError("");
 
     try {
-      const response = await loginUser({
-        email: formData.email,
-        password: formData.password,
-      });
-      console.log("resonse", response);
-      if (response.data) {
-        localStorage.setItem("user", JSON.stringify(response.data.data));
-        localStorage.setItem("refresh_token", response.data.refresh_token);
-        // console.log("response", response, "feoiwfhwoi");
+      const response = await login(formData.email, formData.password);
+      if (response.success) {
         router.push("/");
       } else {
-        setError(response.error || "Login Failed");
+        setError(response.error || "Login failed");
       }
     } catch (err) {
-      console.log(err);
+      console.error("Login error:", err);
       setError(err.message || "Login failed. Please try again.");
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Function to fill sample credentials
   const fillSampleCredentials = () => {
     setFormData({
       email: "test@gmail.com",
@@ -88,21 +80,17 @@ export default function LoginPage() {
     setIsLoading(true);
     setError("");
     try {
-      console.log("Calling loginUser with Google token...");
       const result = await loginUser({ googleToken: response.access_token });
-      console.log("Backend response:", result);
-
-      if (result?.data) {
-        localStorage.setItem(
-          "refresh_token",
-          JSON.stringify(result.data.refresh_token)
-        );
-        localStorage.setItem("user", JSON.stringify(result.data));
+      if (result.data) {
+        // Store user in localStorage (cookies are handled automatically)
+        localStorage.setItem("user", JSON.stringify(result.data.user));
+        router.push("/");
+      } else {
+        setError(result.error || "Google login failed");
       }
-      router.push("/");
     } catch (err) {
       console.error("Google login error:", err);
-      setError(err.message || "Google registration failed. Please try again.");
+      setError("Google login failed. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -120,7 +108,6 @@ export default function LoginPage() {
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4 pt-16">
-      {/* Background decorative element matching Hero */}
       <Navbar />
       <div
         className="absolute inset-0 -z-10 bg-[radial-gradient(45rem_45rem_at_50%_50%,_theme(colors.emerald.100),_transparent_80%)] dark:bg-[radial-gradient(45rem_45rem_at_50%_50%,_theme(colors.emerald.950/40%),_transparent_80%)]"
@@ -133,12 +120,22 @@ export default function LoginPage() {
         variants={FADE_IN_STAGGER_VARIANTS}
         className="max-w-md w-full space-y-8"
       >
-
-        {/* Login Form Card */}
         <motion.div
           variants={FADE_IN_UP_VARIANTS}
           className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-lg ring-1 ring-slate-900/10 dark:ring-slate-100/10 rounded-2xl shadow-2xl p-8"
         >
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 mb-4 shadow-lg">
+              <Sparkles className="w-8 h-8 text-white" />
+            </div>
+            <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-50 mb-1">
+              Welcome Back
+            </h1>
+            <p className="text-slate-600 dark:text-slate-400">
+              Sign in to your ECG diagnostics account
+            </p>
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-6">
             {error && (
               <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg flex items-center space-x-3">
@@ -285,19 +282,19 @@ export default function LoginPage() {
               Sign in with Google
             </button>
           </div>
-        </motion.div>
 
-        {/* Sign Up Link */}
-        <motion.div variants={FADE_IN_UP_VARIANTS} className="text-center">
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            Don't have an account?{" "}
-            <Link
-              href="/register"
-              className="font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300 transition-colors duration-200"
-            >
-              Sign up for free
-            </Link>
-          </p>
+          {/* Sign Up Link */}
+          <div className="mt-8 text-center">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              Don't have an account?{" "}
+              <Link
+                href="/register"
+                className="font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300 transition-colors duration-200"
+              >
+                Sign up for free
+              </Link>
+            </p>
+          </div>
         </motion.div>
       </motion.div>
     </div>

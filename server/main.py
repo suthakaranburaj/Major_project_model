@@ -1,3 +1,4 @@
+import datetime
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes.predict import router as predict_router
@@ -104,3 +105,13 @@ async def health_check():
         "model": model_status,
         "timestamp": datetime.now().isoformat()
     }
+    
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(
+        "main:app",
+        host=settings.HOST if hasattr(settings, 'HOST') else "0.0.0.0",
+        port=settings.PORT if hasattr(settings, 'PORT') else 8000,
+        reload=True if hasattr(settings, 'DEBUG') and settings.DEBUG else False
+    )

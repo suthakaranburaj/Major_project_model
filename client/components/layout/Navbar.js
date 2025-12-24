@@ -9,71 +9,20 @@ import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Menu, X, User, LogOut, Heart, ChevronDown } from "lucide-react";
 import { useToast } from "@/components/ui/ToastProvider";
 import { LanguageSwitcher } from "../LanguageSwitcher";
+
 export function Navbar() {
   const { user, logout, loading } = useAuth();
   const pathname = usePathname();
   const { showToast } = useToast();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [previousAuthState, setPreviousAuthState] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isClient, setIsClient] = useState(false);
-  const [localUser, setLocalUser] = useState(null);
-  const [hasToken, setHasToken] = useState(false);
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const profileDropdownRef = useRef(null);
   const mobileMenuRef = useRef(null);
   const mobileMenuButtonRef = useRef(null);
 
   // Auth state
-  const isAuthenticated = isClient && (hasToken || !!user || !!localUser);
-  const userInfo = user || localUser;
-
-  useEffect(() => {
-    setIsClient(true);
-
-    // Restore local user + token
-    try {
-      const userData = localStorage.getItem("user");
-      if (userData) setLocalUser(JSON.parse(userData));
-    } catch {
-      localStorage.removeItem("user");
-    }
-    setHasToken(!!localStorage.getItem("token"));
-
-    // Sync across tabs
-    const onStorage = (e) => {
-      if (e.key === "user") {
-        try {
-          const val = localStorage.getItem("user");
-          setLocalUser(val ? JSON.parse(val) : null);
-        } catch {
-          localStorage.removeItem("user");
-          setLocalUser(null);
-        }
-      }
-      if (e.key === "token") {
-        setHasToken(!!localStorage.getItem("token"));
-      }
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
-
-  // Toast for login
-  useEffect(() => {
-    if (!isClient) return;
-
-    const currentAuthState = hasToken || !!user || !!localUser;
-
-    // If user just logged in (went from not authenticated to authenticated)
-    if (!previousAuthState && currentAuthState && (user || localUser)) {
-      const userName =
-        (user || localUser)?.name || (user || localUser)?.email || "User";
-      showToast(`Welcome back, ${userName}!`, "success");
-    }
-
-    setPreviousAuthState(currentAuthState);
-  }, [hasToken, user, localUser, isClient, showToast, previousAuthState]);
+  const isAuthenticated = !!user;
 
   // Scroll style
   useEffect(() => {
@@ -115,23 +64,6 @@ export function Navbar() {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [isMobileMenuOpen]);
-
-  // When auth context user changes, mirror to localStorage
-  useEffect(() => {
-    if (!isClient) return;
-    if (user) {
-      setLocalUser(user);
-      try {
-        localStorage.setItem("user", JSON.stringify(user));
-      } catch {
-        // If storage full or blocked, at least keep in state
-      }
-      setHasToken(!!localStorage.getItem("token"));
-    } else {
-      setLocalUser((prev) => prev); // keep whatever we restored until token says otherwise
-      setHasToken(!!localStorage.getItem("token"));
-    }
-  }, [user, isClient]);
 
   // Prevent body scroll when mobile menu is open
   useEffect(() => {
@@ -198,9 +130,9 @@ export function Navbar() {
 
   // Get user initial for avatar
   const getUserInitial = () => {
-    if (!userInfo) return "";
-    if (userInfo.name) return userInfo.name.charAt(0).toUpperCase();
-    if (userInfo.email) return userInfo.email.charAt(0).toUpperCase();
+    if (!user) return "";
+    if (user.name) return user.name.charAt(0).toUpperCase();
+    if (user.email) return user.email.charAt(0).toUpperCase();
     return "U";
   };
 
@@ -277,15 +209,8 @@ export function Navbar() {
     );
 
   const handleLogout = () => {
-    try {
-      localStorage.removeItem("user");
-      localStorage.removeItem("token");
-    } finally {
-      setLocalUser(null);
-      setHasToken(false);
-      setIsProfileDropdownOpen(false);
-      logout(); // will route to /login
-    }
+    logout();
+    setIsProfileDropdownOpen(false);
   };
 
   const toggleProfileDropdown = () => {
@@ -358,7 +283,6 @@ export function Navbar() {
             "div",
             { className: "hidden md:flex items-center space-x-3" },
             !loading &&
-              isClient &&
               (isAuthenticated
                 ? React.createElement(
                     "div",
@@ -417,7 +341,7 @@ export function Navbar() {
                                 className:
                                   "text-sm font-medium text-slate-900 dark:text-slate-100 truncate",
                               },
-                              userInfo?.name || "Researcher"
+                              user?.name || "User"
                             ),
                             React.createElement(
                               "p",
@@ -425,7 +349,7 @@ export function Navbar() {
                                 className:
                                   "text-xs text-slate-500 dark:text-slate-400 truncate",
                               },
-                              userInfo?.email || ""
+                              user?.email || ""
                             )
                           ),
                           // Profile Link
@@ -525,7 +449,6 @@ export function Navbar() {
                     "pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2",
                 },
                 !loading &&
-                  isClient &&
                   (isAuthenticated
                     ? React.createElement(
                         React.Fragment,
@@ -552,7 +475,7 @@ export function Navbar() {
                                 className:
                                   "font-medium text-slate-900 dark:text-slate-100 text-sm",
                               },
-                              userInfo?.name || "Researcher"
+                              user?.name || "User"
                             ),
                             React.createElement(
                               "p",
@@ -560,7 +483,7 @@ export function Navbar() {
                                 className:
                                   "text-xs text-slate-500 dark:text-slate-400",
                               },
-                              userInfo?.email || ""
+                              user?.email || ""
                             )
                           )
                         ),
