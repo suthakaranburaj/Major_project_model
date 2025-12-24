@@ -150,14 +150,15 @@ class AuthController:
         """
         Login or register user with Google OAuth
         """
-        # Verify Google token
-        google_info = verify_google_token(google_data.token)
+        # Verify Google token - NOW AWAITED
+        google_info = await verify_google_token(google_data.token)
         if not google_info:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid Google token"
             )
         
+        # Rest of the method remains the same...
         # Check if user exists by Google ID
         user = await mongodb.find_user_by_google_id(google_info["google_id"])
         
