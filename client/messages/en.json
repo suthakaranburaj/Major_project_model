@@ -129,57 +129,6 @@
       "secureDataDesc": "Bank-level encryption and data protection"
     }
   },
-  "Footer": {
-    "tagline": "Empowering Heart Health Research",
-    "description": "The next-generation AI-powered platform that helps hospitals collaboratively detect heart conditions using federated learning while maintaining patient data privacy.",
-    "platform": "Platform",
-    "features": "Features",
-    "healthRecords": "ECG Records",
-    "pricing": "Pricing",
-    "requestDemo": "Request Demo",
-    "resources": "Resources",
-    "documentation": "Documentation",
-    "healthInsights": "Research Insights",
-    "tutorials": "Tutorials",
-    "apiReference": "API Reference",
-    "legal": "Legal",
-    "privacyPolicy": "Privacy Policy",
-    "termsOfService": "Terms of Service",
-    "compliance": "Compliance",
-    "security": "Security",
-    "aiPoweredFeatures": "AI-Powered Research Features",
-    "voiceDataEntry": "Collaborative AI",
-    "healthSchemes": "Research Insights",
-    "communityAnalytics": "Community Analytics",
-    "clientSecurity": "Client Security",
-    "copyright": "All rights reserved.",
-    "trustedBy": "Trusted by hospitals and healthcare researchers"
-  },
-  "LanguageSwitcher": {
-    "english": "English",
-    "hindi": "Hindi",
-    "marathi": "Marathi",
-    "tamil": "Tamil"
-  },
-  "AshaCenters": {
-    "nationwideNetwork": "Nationwide Network",
-    "title": "Participating Hospitals Across",
-    "india": "India",
-    "subtitle": "Discover our network of hospitals participating in federated learning research for heart disease detection.",
-    "centersList": "Hospitals",
-    "resetView": "Reset View",
-    "workers": "doctors",
-    "patients": "patients",
-    "loadingMap": "Loading map...",
-    "ashaWorkers": "Medical Staff",
-    "patientsServed": "Patients Served",
-    "stats": {
-      "ashaWorkers": "Medical Staff",
-      "centers": "Hospitals",
-      "statesCovered": "States Covered",
-      "patientsServed": "ECG Records Processed"
-    }
-  },
   "ChatBot": {
     "headerTitle": "CardioFed Assistant",
     "headerSubtitle": "Ask me about heart disease research in any language",

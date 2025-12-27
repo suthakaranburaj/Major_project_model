@@ -14,6 +14,10 @@ export function LanguageSwitcher() {
     { code: "hi", name: "Hindi", native: "हिन्दी" },
     { code: "mr", name: "Marathi", native: "मराठी" },
     { code: "ta", name: "Tamil", native: "தமிழ்" },
+    { code: "bn", name: "Bengali", native: "বাংলা" },
+    { code: "ur", name: "Urdu", native: "اردو" },
+    { code: "gu", name: "Gujarati", native: "ગુજરાતી" },
+    { code: "te", name: "Telugu", native: "తెలుగు" },
   ];
 
   const currentLanguage =

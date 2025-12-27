@@ -82,8 +82,8 @@ export function Navbar() {
     { href: "/", label: "Home" },
     { href: "/features", label: "Features" },
     { href: "/about", label: "About" },
-    { href: "/hospitals", label: "Hospitals" },
-    { href: "/research", label: "Research" },
+    { href: "/chat", label: "Chat" },
+    { href: "/upload-data", label: "Upload Data" },
     ...(isAuthenticated
       ? [
           { href: "/dashboard", label: "Dashboard" },
