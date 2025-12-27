@@ -9,17 +9,30 @@ import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Menu, X, User, LogOut, Heart, ChevronDown } from "lucide-react";
 import { useToast } from "@/components/ui/ToastProvider";
 import { LanguageSwitcher } from "../LanguageSwitcher";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export function Navbar() {
   const { user, logout, loading } = useAuth();
   const pathname = usePathname();
   const { showToast } = useToast();
+  const { messages } = useLanguage();
+
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const profileDropdownRef = useRef(null);
   const mobileMenuRef = useRef(null);
   const mobileMenuButtonRef = useRef(null);
+
+  // Translation function
+  const t = (key) => {
+    const keys = key.split(".");
+    let value = messages;
+    for (const k of keys) {
+      value = value?.[k];
+    }
+    return value || key;
+  };
 
   // Auth state
   const isAuthenticated = !!user;
@@ -79,15 +92,13 @@ export function Navbar() {
   }, [isMobileMenuOpen]);
 
   const navLinks = [
-    { href: "/", label: "Home" },
-    { href: "/features", label: "Features" },
-    { href: "/about", label: "About" },
-    { href: "/chat", label: "Chat" },
-    { href: "/upload-data", label: "Upload Data" },
+    { href: "/", label: t("Navbar.home") },
+    { href: "/features", label: t("Navbar.features") },
+    { href: "/about", label: t("Navbar.about") },
     ...(isAuthenticated
       ? [
-          { href: "/dashboard", label: "Dashboard" },
-          { href: "/models", label: "AI Models" },
+          { href: "/chat", label: t("Navbar.chat") },
+          { href: "/upload-data", label: t("Navbar.uploadData") },
         ]
       : []),
   ];
@@ -263,7 +274,7 @@ export function Navbar() {
                 className:
                   "text-xl font-semibold tracking-tight text-slate-900 dark:text-white",
               },
-              "CardioFed"
+              t("Navbar.ashaSakhi")
             )
           )
         ),
@@ -365,7 +376,7 @@ export function Navbar() {
                               className:
                                 "w-4 h-4 mr-3 text-slate-500 dark:text-slate-400",
                             }),
-                            "Profile"
+                            t("Navbar.profile")
                           ),
                           // Logout Button
                           React.createElement(
@@ -378,7 +389,7 @@ export function Navbar() {
                             React.createElement(LogOut, {
                               className: "w-4 h-4 mr-3",
                             }),
-                            "Logout"
+                            t("Navbar.logout")
                           )
                         )
                     )
@@ -393,7 +404,7 @@ export function Navbar() {
                         className:
                           "px-3 py-2 rounded-md text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-900/5 dark:hover:bg-slate-100/5 hover:text-slate-900 dark:hover:text-slate-100 transition-colors",
                       },
-                      "Login"
+                      t("Navbar.login")
                     ),
                     React.createElement(
                       Link,
@@ -402,7 +413,7 @@ export function Navbar() {
                         className:
                           "px-4 py-2 rounded-md text-sm font-semibold text-white bg-green-600 hover:bg-green-700 transition-colors",
                       },
-                      "Get Started"
+                      t("Navbar.getStarted")
                     )
                   ))
           ),
@@ -498,7 +509,7 @@ export function Navbar() {
                           React.createElement(User, {
                             className: "w-5 h-5 mr-2",
                           }),
-                          "Profile"
+                          t("Navbar.profile")
                         ),
                         React.createElement(
                           "button",
@@ -513,7 +524,7 @@ export function Navbar() {
                           React.createElement(LogOut, {
                             className: "w-5 h-5 mr-2",
                           }),
-                          "Logout"
+                          t("Navbar.logout")
                         )
                       )
                     : React.createElement(
@@ -527,7 +538,7 @@ export function Navbar() {
                               "block px-3 py-2 rounded-md text-base font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-900/5 dark:hover:bg-slate-100/5",
                             onClick: () => setIsMobileMenuOpen(false),
                           },
-                          "Login"
+                          t("Navbar.login")
                         ),
                         React.createElement(
                           Link,
@@ -537,7 +548,7 @@ export function Navbar() {
                               "block w-full text-center px-3 py-3 rounded-md text-base font-semibold text-white bg-green-600 hover:bg-green-700 transition-colors",
                             onClick: () => setIsMobileMenuOpen(false),
                           },
-                          "Get Started"
+                          t("Navbar.getStarted")
                         )
                       ))
               )

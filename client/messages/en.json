@@ -3,8 +3,6 @@
     "home": "Home",
     "features": "Features",
     "about": "About",
-    "contact": "Contact",
-    "asha_centers": "Hospitals",
     "chat": "Chat",
     "dashboard": "Dashboard",
     "aiAssistant": "AI Assistant",
@@ -13,7 +11,8 @@
     "getStarted": "Get Started",
     "profile": "Profile",
     "logout": "Logout",
-    "ashaSakhi": "CardioFed"
+    "ashaSakhi": "CardioFed",
+    "uploadData": "Upload Data"
   },
   "Hero": {
     "aiPowered": "Privacy-Preserving Heart Disease Detection",
@@ -151,5 +150,32 @@
     "moreInfoQuestionTamil": "இந்த மருத்துவமனைகளில் ஏதேனும் ஒன்றைப் பற்றிய கூடுதல் தகவலை விரும்புகிறீர்களா?",
     "moreInfoQuestionMarathi": "तुम्हाला यापैकी कोणत्याही रुग्णालयाबद्दल अधिक माहिती हवी आहे का?",
     "away": "away"
+  },
+  "Footer": {
+    "brandName": "CardioFed",
+    "tagline": "Privacy-Preserving Heart Disease Detection",
+    "description": "Collaborative AI platform enabling hospitals to detect heart diseases using federated learning while maintaining full patient data privacy.",
+    "platform": "Platform",
+    "resources": "Resources",
+    "legal": "Legal",
+    "documentation": "Documentation",
+    "researchPapers": "Research Papers",
+    "tutorials": "Tutorials",
+    "apiReference": "API Reference",
+    "privacyPolicy": "Privacy Policy",
+    "termsOfService": "Terms of Service",
+    "hipaaCompliance": "HIPAA Compliance",
+    "security": "Security",
+    "featuresTitle": "AI-Powered Heart Health Features",
+    "dataPrivacy": "Data Privacy",
+    "federatedLearning": "Federated Learning",
+    "collaborativeResearch": "Collaborative Research",
+    "heartDiseaseDetection": "Heart Disease Detection",
+    "aiAnalytics": "AI Analytics",
+    "copyright": "© {year} CardioFed. All rights reserved.",
+    "trustedBy": "Trusted by hospitals and medical researchers worldwide",
+    "research": "Research",
+    "hospitals": "Hospitals",
+    "demo": "Request Demo"
   }
 }

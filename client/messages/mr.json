@@ -13,7 +13,8 @@
     "getStarted": "सुरू करा",
     "profile": "प्रोफाइल",
     "logout": "बाहेर पडा",
-    "ashaSakhi": "कार्डियोफेड"
+    "ashaSakhi": "कार्डियोफेड",
+    "uploadData": "डेटा अपलोड करा"
   },
   "Hero": {
     "aiPowered": "गोपनीयता संरक्षण हृदयरोग शोधणे",
@@ -151,5 +152,32 @@
     "moreInfoQuestionTamil": "இந்த மருத்துவமனைகளில் ஏதேனும் ஒன்றைப் பற்றிய கூடுதல் தகவலை விரும்புகிறீர்களா?",
     "moreInfoQuestionMarathi": "तुम्हाला यापैकी कोणत्याही रुग्णालयाबद्दल अधिक माहिती हवी आहे का?",
     "away": "दूर"
+  },
+  "Footer": {
+    "brandName": "कार्डियोफेड",
+    "tagline": "गोपनीयता-संरक्षित हृदयरोग शोध",
+    "description": "सहकारी AI प्लॅटफॉर्म जे रुग्ण डेटाची संपूर्ण गोपनीयता राखताना फेडरेटेड लर्निंग वापरून हृदयरोग शोधण्यासाठी रुग्णालयांना सक्षम करते.",
+    "platform": "प्लॅटफॉर्म",
+    "resources": "संसाधने",
+    "legal": "कायदेशीर",
+    "documentation": "दस्तऐवजीकरण",
+    "researchPapers": "संशोधन पत्रे",
+    "tutorials": "ट्यूटोरियल्स",
+    "apiReference": "API संदर्भ",
+    "privacyPolicy": "गोपनीयता धोरण",
+    "termsOfService": "सेवा अटी",
+    "hipaaCompliance": "HIPAA अनुपालन",
+    "security": "सुरक्षा",
+    "featuresTitle": "AI-चालित हृदय आरोग्य वैशिष्ट्ये",
+    "dataPrivacy": "डेटा गोपनीयता",
+    "federatedLearning": "फेडरेटेड लर्निंग",
+    "collaborativeResearch": "सहकारी संशोधन",
+    "heartDiseaseDetection": "हृदयरोग शोध",
+    "aiAnalytics": "AI विश्लेषण",
+    "copyright": "© {year} कार्डियोफेड. सर्व हक्क राखीव.",
+    "trustedBy": "जगभरातील रुग्णालये आणि वैद्यकीय संशोधकांद्वारे विश्वसनीय",
+    "research": "संशोधन",
+    "hospitals": "रुग्णालये",
+    "demo": "डेमो मागवा"
   }
 }

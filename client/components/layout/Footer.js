@@ -14,9 +14,21 @@ import {
   Activity,
   PieChart,
 } from "lucide-react";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
+  const { messages } = useLanguage();
+
+  // Translation function
+  const t = (key) => {
+    const keys = key.split(".");
+    let value = messages;
+    for (const k of keys) {
+      value = value?.[k];
+    }
+    return value || key;
+  };
 
   // Social media URLs
   const githubUrl = process.env.NEXT_PUBLIC_GITHUB_URL || "https://github.com";
@@ -35,11 +47,11 @@ export function Footer() {
   ];
 
   const features = [
-    { icon: Shield, label: "Data Privacy" },
-    { icon: Database, label: "Federated Learning" },
-    { icon: Users, label: "Collaborative Research" },
-    { icon: Heart, label: "Heart Disease Detection" },
-    { icon: PieChart, label: "AI Analytics" },
+    { icon: Shield, key: "dataPrivacy" },
+    { icon: Database, key: "federatedLearning" },
+    { icon: Users, key: "collaborativeResearch" },
+    { icon: Heart, key: "heartDiseaseDetection" },
+    { icon: PieChart, key: "aiAnalytics" },
   ];
 
   return (
@@ -54,17 +66,15 @@ export function Footer() {
               </div>
               <div>
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
-                  CardioFed
+                  {t("Footer.brandName")}
                 </h3>
                 <p className="text-sm text-slate-500 dark:text-slate-400">
-                  Privacy-Preserving Heart Disease Detection
+                  {t("Footer.tagline")}
                 </p>
               </div>
             </div>
             <p className="text-slate-600 dark:text-slate-400 text-base mb-6 max-w-md">
-              Collaborative AI platform enabling hospitals to detect heart
-              diseases using federated learning while maintaining full patient
-              data privacy.
+              {t("Footer.description")}
             </p>
             <div className="flex space-x-5">
               {socialLinks.map((social) => (
@@ -86,81 +96,81 @@ export function Footer() {
           <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8">
             <div>
               <h4 className="text-sm font-semibold text-slate-900 dark:text-white mb-4">
-                Platform
+                {t("Footer.platform")}
               </h4>
               <ul className="space-y-3">
                 <li>
                   <Link href="/features" className="footer-link">
-                    Features
+                    {t("Navbar.features")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/research" className="footer-link">
-                    Research
+                    {t("Footer.research")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/hospitals" className="footer-link">
-                    Hospitals
+                    {t("Footer.hospitals")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/demo" className="footer-link">
-                    Request Demo
+                    {t("Footer.demo")}
                   </Link>
                 </li>
               </ul>
             </div>
             <div>
               <h4 className="text-sm font-semibold text-slate-900 dark:text-white mb-4">
-                Resources
+                {t("Footer.resources")}
               </h4>
               <ul className="space-y-3">
                 <li>
                   <a href="/docs" className="footer-link">
-                    Documentation
+                    {t("Footer.documentation")}
                   </a>
                 </li>
                 <li>
                   <a href="/research-papers" className="footer-link">
-                    Research Papers
+                    {t("Footer.researchPapers")}
                   </a>
                 </li>
                 <li>
                   <a href="/tutorials" className="footer-link">
-                    Tutorials
+                    {t("Footer.tutorials")}
                   </a>
                 </li>
                 <li>
                   <a href="/api" className="footer-link">
-                    API Reference
+                    {t("Footer.apiReference")}
                   </a>
                 </li>
               </ul>
             </div>
             <div>
               <h4 className="text-sm font-semibold text-slate-900 dark:text-white mb-4">
-                Legal
+                {t("Footer.legal")}
               </h4>
               <ul className="space-y-3">
                 <li>
                   <Link href="/privacy" className="footer-link">
-                    Privacy Policy
+                    {t("Footer.privacyPolicy")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/terms" className="footer-link">
-                    Terms of Service
+                    {t("Footer.termsOfService")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/compliance" className="footer-link">
-                    HIPAA Compliance
+                    {t("Footer.hipaaCompliance")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/security" className="footer-link">
-                    Security
+                    {t("Footer.security")}
                   </Link>
                 </li>
               </ul>
@@ -171,14 +181,14 @@ export function Footer() {
         {/* Features */}
         <div className="mt-16 pt-8 border-t border-slate-200 dark:border-slate-800">
           <h4 className="text-sm font-semibold text-center text-slate-900 dark:text-white mb-6">
-            AI-Powered Heart Health Features
+            {t("Footer.featuresTitle")}
           </h4>
           <div className="flex flex-wrap justify-center items-center gap-x-8 gap-y-4">
             {features.map((feature) => (
-              <div key={feature.label} className="flex items-center space-x-2">
+              <div key={feature.key} className="flex items-center space-x-2">
                 <feature.icon className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                 <span className="text-sm text-slate-600 dark:text-slate-300">
-                  {feature.label}
+                  {t(`Footer.${feature.key}`)}
                 </span>
               </div>
             ))}
@@ -188,10 +198,8 @@ export function Footer() {
         {/* Bottom Section */}
         <div className="mt-16 pt-8 border-t border-slate-200 dark:border-slate-800">
           <div className="text-center text-sm text-slate-500 dark:text-slate-400">
-            <p>&copy; {currentYear} CardioFed. All rights reserved.</p>
-            <p className="mt-1 text-xs">
-              Trusted by hospitals and medical researchers worldwide
-            </p>
+            <p>{t("Footer.copyright").replace("{year}", currentYear)}</p>
+            <p className="mt-1 text-xs">{t("Footer.trustedBy")}</p>
           </div>
         </div>
       </div>

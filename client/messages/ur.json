@@ -13,7 +13,8 @@
     "getStarted": "شروع کریں",
     "profile": "پروفائل",
     "logout": "لاگ آؤٹ",
-    "ashaSakhi": "کارڈیو فیڈ"
+    "ashaSakhi": "کارڈیو فیڈ",
+    "uploadData": "ڈیٹا اپ لوڈ کریں"
   },
   "Hero": {
     "aiPowered": "پرائیویسی کو برقرار رکھنے والا دل کی بیماری کا پتہ لگانا",
@@ -151,5 +152,32 @@
     "moreInfoQuestionTamil": "இந்த மருத்துவமனைகளில் ஏதேனும் ஒன்றைப் பற்றிய கூடுதல் தகவலை விரும்புகிறீர்களா?",
     "moreInfoQuestionMarathi": "तुम्हाला यापैकी कोणत्याही रुग्णालयाबद्दल अधिक माहिती हवी आहे का?",
     "away": "دور"
+  },
+  "Footer": {
+    "brandName": "کارڈیوفیڈ",
+    "tagline": "پرائیویسی-محفوظ دل کی بیماری کی تشخیص",
+    "description": "تعاون پسند AI پلیٹ فارم جو ہسپتالوں کو فیڈریٹڈ لرننگ کا استعمال کرتے ہوئے دل کی بیماریوں کا پتہ لگانے کے قابل بناتا ہے جبکہ مریضوں کے ڈیٹا کی مکمل رازداری برقرار رکھتا ہے۔",
+    "platform": "پلیٹ فارم",
+    "resources": "وسائل",
+    "legal": "قانونی",
+    "documentation": "دستاویزات",
+    "researchPapers": "تحقیقی مقالے",
+    "tutorials": "ٹیوٹوریلز",
+    "apiReference": "API حوالہ",
+    "privacyPolicy": "رازداری کی پالیسی",
+    "termsOfService": "سروس کی شرائط",
+    "hipaaCompliance": "HIPAA تعمیل",
+    "security": "سیکورٹی",
+    "featuresTitle": "AI-چلنے والی دل کی صحت کی خصوصیات",
+    "dataPrivacy": "ڈیٹا رازداری",
+    "federatedLearning": "فیڈریٹڈ لرننگ",
+    "collaborativeResearch": "تعاون پسند تحقیق",
+    "heartDiseaseDetection": "دل کی بیماری کی تشخیص",
+    "aiAnalytics": "AI تجزیہ",
+    "copyright": "© {year} کارڈیوفیڈ۔ تمام حقوق محفوظ ہیں۔",
+    "trustedBy": "دنیا بھر کے ہسپتالوں اور طبی محققین کی طرف سے معتبر",
+    "research": "تحقیق",
+    "hospitals": "ہسپتال",
+    "demo": "ڈیمو کی درخواست کریں"
   }
 }

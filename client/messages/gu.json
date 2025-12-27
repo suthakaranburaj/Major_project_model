@@ -13,7 +13,8 @@
     "getStarted": "શરૂ કરો",
     "profile": "પ્રોફાઇલ",
     "logout": "લૉગઆઉટ",
-    "ashaSakhi": "કાર્ડિયોફેડ"
+    "ashaSakhi": "કાર્ડિયોફેડ",
+    "uploadData": "ડેટા અપલોડ કરો"
   },
   "Hero": {
     "aiPowered": "પ્રાઈવેસી-પ્રિઝર્વિંગ હાર્ટ ડિસીઝ ડિટેક્શન",
@@ -151,5 +152,32 @@
     "moreInfoQuestionTamil": "இந்த மருத்துவமனைகளில் ஏதேனும் ஒன்றைப் பற்றிய கூடுதல் தகவலை விரும்புகிறீர்களா?",
     "moreInfoQuestionMarathi": "तुम्हाला यापैकी कोणत्याही रुग्णालयाबद्दल अधिक माहिती हवी आहे का?",
     "away": "દૂર"
+  },
+  "Footer": {
+    "brandName": "કાર્ડિયોફેડ",
+    "tagline": "ગોપનીયતા-સંરક્ષિત હૃદય રોગ શોધ",
+    "description": "સહયોગી AI પ્લેટફોર્મ જે હોસ્પિટલોને ફેડરેટેડ લર્નિંગનો ઉપયોગ કરીને હૃદય રોગ શોધવા સક્ષમ બનાવે છે જ્યારે સંપૂર્ણ દર્દી ડેટા ગોપનીયતા જાળવી રાખે છે.",
+    "platform": "પ્લેટફોર્મ",
+    "resources": "સંસાધનો",
+    "legal": "કાનૂની",
+    "documentation": "દસ્તાવેજીકરણ",
+    "researchPapers": "સંશોધન પત્રો",
+    "tutorials": "ટ્યુટોરિયલ્સ",
+    "apiReference": "API સંદર્ભ",
+    "privacyPolicy": "ગોપનીયતા નીતિ",
+    "termsOfService": "સેવાની શરતો",
+    "hipaaCompliance": "HIPAA પાલન",
+    "security": "સુરક્ષા",
+    "featuresTitle": "AI-ચાલિત હૃદય આરોગ્ય સુવિધાઓ",
+    "dataPrivacy": "ડેટા ગોપનીયતા",
+    "federatedLearning": "ફેડરેટેડ લર્નિંગ",
+    "collaborativeResearch": "સહયોગી સંશોધન",
+    "heartDiseaseDetection": "હૃદય રોગ શોધ",
+    "aiAnalytics": "AI વિશ્લેષણ",
+    "copyright": "© {year} કાર્ડિયોફેડ. બધા હક્કો આરક્ષિત.",
+    "trustedBy": "વિશ્વભરની હોસ્પિટલો અને વૈદ્યકીય સંશોધકો દ્વારા વિશ્વસનીય",
+    "research": "સંશોધન",
+    "hospitals": "હોસ્પિટલો",
+    "demo": "ડેમોની વિનંતી કરો"
   }
 }
