@@ -19,6 +19,7 @@ export default function Sidebar({
   setEditTitle,
   setHoveredSection,
   formatTime,
+  onCancelEditing,
 }) {
   return (
     <div
@@ -45,6 +46,7 @@ export default function Sidebar({
             onDeleteSection={onDeleteSection}
             setEditTitle={setEditTitle}
             setHoveredSection={setHoveredSection}
+            onCancelEditing={onCancelEditing}
             formatTime={formatTime}
           />
         </div>

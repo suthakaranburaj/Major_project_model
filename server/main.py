@@ -5,6 +5,7 @@ from app.api.routes.predict import router as predict_router
 from app.api.routes.users import router as users_router
 from app.api.routes.ollama_routes import router as ollama_router
 from app.api.routes.sessions import router as sessions_router
+from app.api.routes.sections_routes import router as sections_router
 # from app.api.middleware.auth_middleware import auth_middleware
 from app.middleware.auth_middleware import auth_middleware
 from app.core.config import settings
@@ -81,6 +82,7 @@ app.include_router(users_router)
 app.include_router(predict_router, prefix="/api/v1")
 app.include_router(ollama_router)
 app.include_router(sessions_router)
+app.include_router(sections_router)
 
 @app.get("/")
 async def root():

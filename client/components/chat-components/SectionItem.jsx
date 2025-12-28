@@ -13,6 +13,7 @@ export default function SectionItem({
   setEditTitle,
   setHoveredSection,
   formatTime,
+  onCancelEditing,
 }) {
   return (
     <div
@@ -37,8 +38,7 @@ export default function SectionItem({
             if (e.key === "Enter") {
               onSaveTitle();
             } else if (e.key === "Escape") {
-              setEditingSection(null);
-              setEditTitle("");
+              if (typeof onCancelEditing === "function") onCancelEditing();
             }
           }}
           className="flex-1 text-sm bg-transparent border-none outline-none text-slate-900 dark:text-slate-100"

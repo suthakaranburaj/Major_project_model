@@ -15,6 +15,7 @@ export default function SidebarContent({
   setEditTitle,
   setHoveredSection,
   formatTime,
+  onCancelEditing,
 }) {
   if (isLoadingSections) {
     return (
@@ -50,6 +51,7 @@ export default function SidebarContent({
           onDeleteSection={onDeleteSection}
           setEditTitle={setEditTitle}
           setHoveredSection={setHoveredSection}
+          onCancelEditing={onCancelEditing}
           formatTime={formatTime}
         />
       ))}
