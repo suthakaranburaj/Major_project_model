@@ -6,6 +6,7 @@ import cv2
 from PIL import Image
 from app.ml.model_builder import ECGFederatedModel
 import logging
+from app.db.mongodb import mongodb
 
 logger = logging.getLogger(__name__)
 

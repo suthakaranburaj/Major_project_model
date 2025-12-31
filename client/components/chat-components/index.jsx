@@ -12,10 +12,10 @@ import {
   createSection,
   getSections,
   getSection,
+  sendMessage,
 } from "@/services/chat/chatServices";
 import { CreateChat } from "@/services/python_server/pythonServer";
 import { data } from "autoprefixer";
-import { sendMessage } from "@/services/chat/chatServices";
 import { useToast } from "@/components/ui/ToastProvider";
 
 // FastAPI base URL and helpers
