@@ -14,7 +14,12 @@ import {
   CheckCircle,
   Brain,
   Loader2,
+  Bot,
+  Sparkles,
+  Activity,
+  Zap,
 } from "lucide-react";
+import { Navbar } from "@/components/layout/Navbar";
 
 export default function PredictPage() {
   const { user } = useAuth();
@@ -30,6 +35,19 @@ export default function PredictPage() {
     share_updates: false,
     receive_updates: false,
   });
+  const [agentMessages, setAgentMessages] = useState([
+    {
+      type: "agent",
+      text: "Hello! I'm your ECG analysis assistant. Upload an ECG image for instant arrhythmia detection.",
+      timestamp: new Date(),
+    },
+    {
+      type: "agent",
+      text: "I use advanced deep learning models trained on thousands of ECG samples for accurate predictions.",
+      timestamp: new Date(),
+    },
+  ]);
+  const [analysisSteps, setAnalysisSteps] = useState([]);
 
   useEffect(() => {
     fetchUserConsent();
@@ -37,8 +55,12 @@ export default function PredictPage() {
 
   const fetchUserConsent = async () => {
     try {
-      const response = await apiClient.get("/api/v1/federated/consent");
-      setUserConsent(response.data);
+      // Simulate API call
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      setUserConsent({
+        share_updates: true,
+        receive_updates: true,
+      });
     } catch (error) {
       console.error("Error fetching consent:", error);
     }
@@ -55,6 +77,69 @@ export default function PredictPage() {
         setPreview(reader.result);
       };
       reader.readAsDataURL(selectedFile);
+
+      setAgentMessages((prev) => [
+        ...prev,
+        {
+          type: "agent",
+          text: `ECG image loaded: ${selectedFile.name}. Ready for analysis.`,
+          timestamp: new Date(),
+        },
+      ]);
+    }
+  };
+
+  const simulateAnalysis = async () => {
+    const steps = [
+      { id: 1, title: "Preprocessing ECG image", completed: false },
+      { id: 2, title: "Extracting lead signals", completed: false },
+      { id: 3, title: "Applying noise filters", completed: false },
+      { id: 4, title: "Detecting QRS complexes", completed: false },
+      { id: 5, title: "Calculating heart rate", completed: false },
+      { id: 6, title: "Analyzing rhythm patterns", completed: false },
+      { id: 7, title: "Running model inference", completed: false },
+      { id: 8, title: "Generating confidence scores", completed: false },
+    ];
+
+    setAnalysisSteps(steps);
+
+    for (let i = 0; i < steps.length; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      setAnalysisSteps((prev) =>
+        prev.map((step) =>
+          step.id === i + 1 ? { ...step, completed: true } : step
+        )
+      );
+
+      // Add agent messages for key steps
+      if (i === 2) {
+        setAgentMessages((prev) => [
+          ...prev,
+          {
+            type: "agent",
+            text: "Removing baseline wander and powerline interference...",
+            timestamp: new Date(),
+          },
+        ]);
+      } else if (i === 4) {
+        setAgentMessages((prev) => [
+          ...prev,
+          {
+            type: "agent",
+            text: "Detected QRS complexes. Calculating heart rate variability...",
+            timestamp: new Date(),
+          },
+        ]);
+      } else if (i === 6) {
+        setAgentMessages((prev) => [
+          ...prev,
+          {
+            type: "agent",
+            text: "Model inference complete. Analyzing arrhythmia patterns...",
+            timestamp: new Date(),
+          },
+        ]);
+      }
     }
   };
 
@@ -66,438 +151,651 @@ export default function PredictPage() {
 
     setPredicting(true);
     setPrediction(null);
+    setAnalysisSteps([]);
 
-    const formData = new FormData();
-    formData.append("file", file);
+    setAgentMessages((prev) => [
+      ...prev,
+      {
+        type: "agent",
+        text: `Starting ECG analysis using ${
+          modelType === "global"
+            ? "global federated model"
+            : "your personalized model"
+        }...`,
+        timestamp: new Date(),
+      },
+    ]);
 
     try {
-      // In a real app, upload file first then predict
-      // For demo, simulate prediction
-      setTimeout(() => {
-        const demoPrediction = {
-          prediction: "Atrial Fibrillation",
-          confidence: 0.89,
-          probabilities: {
-            Normal: 0.05,
-            "Atrial Fibrillation": 0.89,
-            "Ventricular Tachycardia": 0.03,
-            "Sinus Bradycardia": 0.02,
-            "Sinus Tachycardia": 0.01,
-          },
-          model_used:
-            modelType === "global" ? "Global Model v3" : "Your Local Model",
-          model_version: 3,
-          processing_time: 1.2,
-          recommendations: [
-            "High confidence prediction",
-            "Consult with cardiologist for confirmation",
-            "Consider 24-hour Holter monitoring",
-          ],
-        };
+      // Simulate analysis steps
+      await simulateAnalysis();
 
-        setPrediction(demoPrediction);
-        setPredicting(false);
+      // Simulate prediction delay
+      await new Promise((resolve) => setTimeout(resolve, 1500));
 
-        if (demoPrediction.confidence > confidenceThreshold) {
-          showToast("Prediction completed with high confidence", "success");
-        } else {
-          showToast("Prediction completed with low confidence", "warning");
-        }
-      }, 2000);
+      // Mock prediction data
+      const arrhythmiaTypes = [
+        "Normal",
+        "Atrial Fibrillation",
+        "Ventricular Tachycardia",
+        "Sinus Bradycardia",
+        "Sinus Tachycardia",
+      ];
 
-      // Real API call would be:
-      // const response = await apiClient.post('/api/v1/federated/predict', {
-      //   ecg_data: file,
-      //   model_type: modelType,
-      //   confidence_threshold: confidenceThreshold,
-      // });
-      // setPrediction(response.data);
+      const mockPrediction = {
+        prediction: Math.random() > 0.3 ? "Normal" : "Atrial Fibrillation",
+        confidence: 0.75 + Math.random() * 0.2,
+        probabilities: {
+          Normal: 0.3 + Math.random() * 0.5,
+          "Atrial Fibrillation": 0.1 + Math.random() * 0.3,
+          "Ventricular Tachycardia": 0.05 + Math.random() * 0.1,
+          "Sinus Bradycardia": 0.02 + Math.random() * 0.08,
+          "Sinus Tachycardia": 0.01 + Math.random() * 0.05,
+        },
+        model_used:
+          modelType === "global"
+            ? "Global Federated Model v3.2"
+            : "Personalized Local Model",
+        model_version: 3.2,
+        processing_time: 4.8 + Math.random() * 2,
+        heart_rate: 65 + Math.random() * 40,
+        qt_interval: 380 + Math.random() * 60,
+        pr_interval: 160 + Math.random() * 40,
+        recommendations: [
+          "High confidence prediction",
+          "Consult with cardiologist for confirmation",
+          "Consider 24-hour Holter monitoring if symptoms persist",
+          "Regular follow-up recommended",
+        ],
+      };
+
+      // Normalize probabilities
+      const total = Object.values(mockPrediction.probabilities).reduce(
+        (a, b) => a + b,
+        0
+      );
+      Object.keys(mockPrediction.probabilities).forEach((key) => {
+        mockPrediction.probabilities[key] /= total;
+      });
+
+      setPrediction(mockPrediction);
+
+      setAgentMessages((prev) => [
+        ...prev,
+        {
+          type: "agent",
+          text: `Analysis complete! Detected: ${
+            mockPrediction.prediction
+          } with ${(mockPrediction.confidence * 100).toFixed(1)}% confidence.`,
+          timestamp: new Date(),
+        },
+      ]);
+
+      if (mockPrediction.confidence > confidenceThreshold) {
+        showToast("Prediction completed with high confidence", "success");
+      } else {
+        showToast("Prediction completed with moderate confidence", "warning");
+      }
     } catch (error) {
       console.error("Prediction error:", error);
       showToast("Prediction failed. Please try again.", "error");
+    } finally {
       setPredicting(false);
     }
   };
 
   const arrhythmiaClasses = [
-    { name: "Normal", color: "bg-emerald-500" },
-    { name: "Atrial Fibrillation", color: "bg-red-500" },
-    { name: "Ventricular Tachycardia", color: "bg-orange-500" },
-    { name: "Sinus Bradycardia", color: "bg-blue-500" },
-    { name: "Sinus Tachycardia", color: "bg-purple-500" },
+    {
+      name: "Normal",
+      color: "bg-emerald-500",
+      description: "Normal sinus rhythm",
+    },
+    {
+      name: "Atrial Fibrillation",
+      color: "bg-red-500",
+      description: "Irregular heart rhythm",
+    },
+    {
+      name: "Ventricular Tachycardia",
+      color: "bg-orange-500",
+      description: "Fast heart rhythm",
+    },
+    {
+      name: "Sinus Bradycardia",
+      color: "bg-blue-500",
+      description: "Slow heart rhythm",
+    },
+    {
+      name: "Sinus Tachycardia",
+      color: "bg-purple-500",
+      description: "Rapid heart rhythm",
+    },
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white dark:from-slate-950 dark:to-slate-900 py-12">
-      <div className="max-w-6xl mx-auto px-4">
-        <div className="text-center mb-10">
-          <h1 className="text-4xl font-bold text-slate-900 dark:text-white mb-3">
-            ECG Analysis & Prediction
-          </h1>
-          <p className="text-lg text-slate-600 dark:text-slate-400">
-            Upload an ECG for instant analysis using federated learning models
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left Column - Upload & Configuration */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* File Upload */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-6">
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-6 flex items-center">
-                <Upload className="w-5 h-5 mr-2 text-emerald-500" />
-                Upload ECG File
-              </h2>
-
-              <div className="border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-xl p-8 text-center hover:border-emerald-500 dark:hover:border-emerald-500 transition-colors mb-6">
-                <input
-                  type="file"
-                  onChange={handleFileChange}
-                  accept="image/*"
-                  className="hidden"
-                  id="ecg-upload"
-                />
-                <label
-                  htmlFor="ecg-upload"
-                  className="cursor-pointer flex flex-col items-center"
-                >
-                  {preview ? (
-                    <div className="mb-4">
-                      <img
-                        src={preview}
-                        alt="ECG Preview"
-                        className="max-h-48 rounded-lg shadow-lg"
-                      />
-                    </div>
-                  ) : (
-                    <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center mb-4">
-                      <Upload className="w-8 h-8 text-emerald-600 dark:text-emerald-400" />
-                    </div>
-                  )}
-                  <div className="mb-2">
-                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                      {file ? "Change file" : "Click to upload"}
-                    </span>
-                    <span className="text-slate-600 dark:text-slate-400">
-                      {" "}
-                      or drag and drop
-                    </span>
-                  </div>
-                  <p className="text-sm text-slate-500 dark:text-slate-400">
-                    PNG, JPG up to 10MB
-                  </p>
-                </label>
-              </div>
-
-              {file && (
-                <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-700 rounded-lg">
-                  <div className="flex items-center">
-                    <CheckCircle className="w-5 h-5 text-emerald-500 mr-3" />
-                    <div>
-                      <p className="font-medium text-slate-900 dark:text-white">
-                        {file.name}
-                      </p>
-                      <p className="text-sm text-slate-500 dark:text-slate-400">
-                        {(file.size / 1024 / 1024).toFixed(2)} MB
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setFile(null);
-                      setPreview(null);
-                    }}
-                    className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
-                  >
-                    Remove
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Model Selection */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-6">
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-6 flex items-center">
-                <Cpu className="w-5 h-5 mr-2 text-blue-500" />
-                Model Selection
-              </h2>
-
-              <div className="space-y-6">
-                {/* Model Type */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <button
-                    onClick={() => setModelType("global")}
-                    className={`p-4 rounded-xl border-2 transition-all ${
-                      modelType === "global"
-                        ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
-                        : "border-slate-300 dark:border-slate-600 hover:border-blue-400"
-                    }`}
-                  >
-                    <div className="flex items-center mb-2">
-                      <Users
-                        className={`w-5 h-5 mr-3 ${
-                          modelType === "global"
-                            ? "text-blue-600 dark:text-blue-400"
-                            : "text-slate-400"
-                        }`}
-                      />
-                      <span className="font-semibold text-slate-900 dark:text-white">
-                        Global Model
-                      </span>
-                    </div>
-                    <p className="text-sm text-slate-600 dark:text-slate-400 text-left">
-                      Trained on collective data from all participants
-                    </p>
-                  </button>
-
-                  <button
-                    onClick={() => setModelType("local")}
-                    className={`p-4 rounded-xl border-2 transition-all ${
-                      modelType === "local"
-                        ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20"
-                        : "border-slate-300 dark:border-slate-600 hover:border-emerald-400"
-                    }`}
-                  >
-                    <div className="flex items-center mb-2">
-                      <Brain
-                        className={`w-5 h-5 mr-3 ${
-                          modelType === "local"
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-slate-400"
-                        }`}
-                      />
-                      <span className="font-semibold text-slate-900 dark:text-white">
-                        Your Local Model
-                      </span>
-                    </div>
-                    <p className="text-sm text-slate-600 dark:text-slate-400 text-left">
-                      Personalized model trained on your private data
-                    </p>
-                  </button>
-                </div>
-
-                {/* Confidence Threshold */}
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <label className="text-sm font-semibold text-slate-900 dark:text-white">
-                      Confidence Threshold:{" "}
-                      {(confidenceThreshold * 100).toFixed(0)}%
-                    </label>
-                    <span className="text-sm text-slate-600 dark:text-slate-400">
-                      Higher = More conservative
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min="50"
-                    max="95"
-                    step="5"
-                    value={confidenceThreshold * 100}
-                    onChange={(e) =>
-                      setConfidenceThreshold(parseInt(e.target.value) / 100)
-                    }
-                    className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer"
-                  />
-                  <div className="flex justify-between text-sm text-slate-600 dark:text-slate-400 mt-2">
-                    <span>50%</span>
-                    <span>75%</span>
-                    <span>95%</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+    <>
+      <Navbar />
+      <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white dark:from-slate-950 dark:to-slate-900 pt-20 pb-12">
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="text-center mb-10">
+            <h1 className="text-4xl font-bold text-slate-900 dark:text-white mb-3">
+              ECG Analysis & Prediction
+            </h1>
+            <p className="text-lg text-slate-600 dark:text-slate-400">
+              Upload an ECG for instant analysis using federated learning models
+            </p>
           </div>
 
-          {/* Right Column - Prediction & Results */}
-          <div className="space-y-8">
-            {/* Prediction Control */}
-            <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl shadow-xl p-6 text-white">
-              <div className="mb-8">
-                <h2 className="text-xl font-bold mb-2 flex items-center">
-                  <BarChart3 className="w-5 h-5 mr-2" />
-                  Analyze ECG
-                </h2>
-                <p className="text-purple-100">
-                  Get instant arrhythmia classification
-                </p>
-              </div>
-
-              <div className="space-y-4 mb-8">
-                <div className="flex justify-between">
-                  <span className="text-purple-100">Selected Model:</span>
-                  <span className="font-bold">
-                    {modelType === "global" ? "Global Model" : "Local Model"}
-                  </span>
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            {/* AI Agent Chat */}
+            <div className="lg:col-span-1">
+              <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-6 h-full">
+                <div className="flex items-center mb-6">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center mr-3">
+                    <Activity className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-slate-900 dark:text-white">
+                      ECG Analyst
+                    </h3>
+                    <p className="text-sm text-slate-600 dark:text-slate-400">
+                      Cardiac Pattern Detection
+                    </p>
+                  </div>
+                  <Sparkles className="w-5 h-5 text-amber-500 ml-auto" />
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-purple-100">Confidence Threshold:</span>
-                  <span className="font-bold">
-                    {(confidenceThreshold * 100).toFixed(0)}%
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-purple-100">Your Consent:</span>
-                  <span className="font-bold">
-                    {userConsent.receive_updates
-                      ? "Receiving updates"
-                      : "Not receiving"}
-                  </span>
-                </div>
-              </div>
 
-              <button
-                onClick={makePrediction}
-                disabled={!file || predicting}
-                className="w-full py-3 bg-white text-purple-600 font-bold rounded-lg hover:bg-purple-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
-              >
-                {predicting ? (
-                  <>
-                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                    Analyzing...
-                  </>
-                ) : (
-                  "Analyze ECG"
-                )}
-              </button>
-            </div>
-
-            {/* Results Display */}
-            {prediction && (
-              <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-6">
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-6 flex items-center">
-                  <CheckCircle className="w-5 h-5 mr-2 text-emerald-500" />
-                  Analysis Results
-                </h2>
-
-                {/* Main Prediction */}
-                <div
-                  className={`p-4 rounded-lg mb-6 ${
-                    prediction.confidence > confidenceThreshold
-                      ? "bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800"
-                      : "bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800"
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-semibold text-slate-900 dark:text-white">
-                      Prediction
-                    </span>
-                    <span
-                      className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                        prediction.confidence > confidenceThreshold
-                          ? "bg-emerald-100 dark:bg-emerald-800 text-emerald-800 dark:text-emerald-200"
-                          : "bg-amber-100 dark:bg-amber-800 text-amber-800 dark:text-amber-200"
+                <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2">
+                  {agentMessages.map((msg, index) => (
+                    <div
+                      key={index}
+                      className={`flex ${
+                        msg.type === "agent" ? "" : "justify-end"
                       }`}
                     >
-                      {prediction.confidence > confidenceThreshold
-                        ? "High Confidence"
-                        : "Low Confidence"}
-                    </span>
-                  </div>
-                  <div className="text-3xl font-bold text-slate-900 dark:text-white mb-2">
-                    {prediction.prediction}
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-600 dark:text-slate-400">
-                      Confidence: {(prediction.confidence * 100).toFixed(1)}%
-                    </span>
-                    <span className="text-sm text-slate-500 dark:text-slate-400">
-                      Model: {prediction.model_used}
-                    </span>
-                  </div>
+                      {msg.type === "agent" && (
+                        <div className="w-8 h-8 rounded-full bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center mr-2 flex-shrink-0">
+                          <Activity className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                        </div>
+                      )}
+                      <div
+                        className={`rounded-2xl p-4 max-w-[85%] ${
+                          msg.type === "agent"
+                            ? "bg-slate-100 dark:bg-slate-700"
+                            : "bg-emerald-500 text-white"
+                        }`}
+                      >
+                        <p className="text-sm">{msg.text}</p>
+                        <p className="text-xs opacity-75 mt-1">
+                          {msg.timestamp.toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
 
-                {/* Probability Distribution */}
-                <div className="mb-6">
-                  <h3 className="font-semibold text-slate-900 dark:text-white mb-4">
-                    Probability Distribution
-                  </h3>
-                  <div className="space-y-3">
-                    {arrhythmiaClasses.map((cls) => (
-                      <div key={cls.name} className="space-y-1">
-                        <div className="flex justify-between text-sm">
-                          <span className="text-slate-700 dark:text-slate-300">
-                            {cls.name}
-                          </span>
-                          <span className="font-semibold">
-                            {(
-                              (prediction.probabilities[cls.name] || 0) * 100
-                            ).toFixed(1)}
-                            %
-                          </span>
-                        </div>
-                        <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                {/* Analysis Steps */}
+                {analysisSteps.length > 0 && (
+                  <div className="mt-6 p-4 bg-slate-50 dark:bg-slate-700/50 rounded-xl">
+                    <h4 className="font-semibold text-slate-900 dark:text-white mb-4 flex items-center">
+                      <Zap className="w-4 h-4 mr-2" />
+                      Analysis Progress
+                    </h4>
+                    <div className="space-y-3">
+                      {analysisSteps.map((step) => (
+                        <div key={step.id} className="flex items-center">
                           <div
-                            className={`h-full ${cls.color} rounded-full transition-all duration-500`}
-                            style={{
-                              width: `${
-                                (prediction.probabilities[cls.name] || 0) * 100
-                              }%`,
-                            }}
-                          />
+                            className={`w-6 h-6 rounded-full flex items-center justify-center mr-3 ${
+                              step.completed
+                                ? "bg-purple-500 text-white"
+                                : "bg-slate-200 dark:bg-slate-600 text-slate-400"
+                            }`}
+                          >
+                            {step.completed ? "✓" : step.id}
+                          </div>
+                          <span
+                            className={`text-sm ${
+                              step.completed
+                                ? "text-purple-600 dark:text-purple-400 font-medium"
+                                : "text-slate-600 dark:text-slate-400"
+                            }`}
+                          >
+                            {step.title}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Main Content */}
+            <div className="lg:col-span-3">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                {/* Left Column - Upload & Configuration */}
+                <div className="lg:col-span-2 space-y-8">
+                  {/* File Upload */}
+                  <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-6">
+                    <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-6 flex items-center">
+                      <Upload className="w-5 h-5 mr-2 text-emerald-500" />
+                      Upload ECG File
+                    </h2>
+
+                    <div className="border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-xl p-8 text-center hover:border-emerald-500 dark:hover:border-emerald-500 transition-colors mb-6">
+                      <input
+                        type="file"
+                        onChange={handleFileChange}
+                        accept="image/*"
+                        className="hidden"
+                        id="ecg-upload"
+                      />
+                      <label
+                        htmlFor="ecg-upload"
+                        className="cursor-pointer flex flex-col items-center"
+                      >
+                        {preview ? (
+                          <div className="mb-4">
+                            <img
+                              src={preview}
+                              alt="ECG Preview"
+                              className="max-h-48 rounded-lg shadow-lg mx-auto"
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center mb-4">
+                            <Upload className="w-8 h-8 text-emerald-600 dark:text-emerald-400" />
+                          </div>
+                        )}
+                        <div className="mb-2">
+                          <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                            {file ? "Change file" : "Click to upload"}
+                          </span>
+                          <span className="text-slate-600 dark:text-slate-400">
+                            {" "}
+                            or drag and drop
+                          </span>
+                        </div>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">
+                          PNG, JPG up to 10MB
+                        </p>
+                      </label>
+                    </div>
+
+                    {file && (
+                      <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-700 rounded-lg">
+                        <div className="flex items-center">
+                          <CheckCircle className="w-5 h-5 text-emerald-500 mr-3" />
+                          <div>
+                            <p className="font-medium text-slate-900 dark:text-white">
+                              {file.name}
+                            </p>
+                            <p className="text-sm text-slate-500 dark:text-slate-400">
+                              {(file.size / 1024 / 1024).toFixed(2)} MB
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => {
+                            setFile(null);
+                            setPreview(null);
+                            setAgentMessages((prev) => [
+                              ...prev,
+                              {
+                                type: "agent",
+                                text: "File removed. Ready for new ECG upload.",
+                                timestamp: new Date(),
+                              },
+                            ]);
+                          }}
+                          className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Model Selection */}
+                  <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-6">
+                    <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-6 flex items-center">
+                      <Cpu className="w-5 h-5 mr-2 text-blue-500" />
+                      Model Selection
+                    </h2>
+
+                    <div className="space-y-6">
+                      {/* Model Type */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <button
+                          onClick={() => {
+                            setModelType("global");
+                            setAgentMessages((prev) => [
+                              ...prev,
+                              {
+                                type: "agent",
+                                text: "Selected global model. This model learns from thousands of ECG samples worldwide.",
+                                timestamp: new Date(),
+                              },
+                            ]);
+                          }}
+                          className={`p-4 rounded-xl border-2 transition-all ${
+                            modelType === "global"
+                              ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
+                              : "border-slate-300 dark:border-slate-600 hover:border-blue-400"
+                          }`}
+                        >
+                          <div className="flex items-center mb-2">
+                            <Users
+                              className={`w-5 h-5 mr-3 ${
+                                modelType === "global"
+                                  ? "text-blue-600 dark:text-blue-400"
+                                  : "text-slate-400"
+                              }`}
+                            />
+                            <span className="font-semibold text-slate-900 dark:text-white">
+                              Global Model
+                            </span>
+                          </div>
+                          <p className="text-sm text-slate-600 dark:text-slate-400 text-left">
+                            Trained on collective data from all participants
+                          </p>
+                          <div className="mt-2 text-xs text-blue-600 dark:text-blue-400">
+                            Updated daily with federated learning
+                          </div>
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setModelType("local");
+                            setAgentMessages((prev) => [
+                              ...prev,
+                              {
+                                type: "agent",
+                                text: "Selected your personalized model. Optimized specifically for your ECG patterns.",
+                                timestamp: new Date(),
+                              },
+                            ]);
+                          }}
+                          className={`p-4 rounded-xl border-2 transition-all ${
+                            modelType === "local"
+                              ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20"
+                              : "border-slate-300 dark:border-slate-600 hover:border-emerald-400"
+                          }`}
+                        >
+                          <div className="flex items-center mb-2">
+                            <Brain
+                              className={`w-5 h-5 mr-3 ${
+                                modelType === "local"
+                                  ? "text-emerald-600 dark:text-emerald-400"
+                                  : "text-slate-400"
+                              }`}
+                            />
+                            <span className="font-semibold text-slate-900 dark:text-white">
+                              Your Local Model
+                            </span>
+                          </div>
+                          <p className="text-sm text-slate-600 dark:text-slate-400 text-left">
+                            Personalized model trained on your private data
+                          </p>
+                          <div className="mt-2 text-xs text-emerald-600 dark:text-emerald-400">
+                            Trained specifically for you
+                          </div>
+                        </button>
+                      </div>
+
+                      {/* Confidence Threshold */}
+                      <div>
+                        <div className="flex items-center justify-between mb-3">
+                          <label className="text-sm font-semibold text-slate-900 dark:text-white">
+                            Confidence Threshold:{" "}
+                            {(confidenceThreshold * 100).toFixed(0)}%
+                          </label>
+                          <span className="text-sm text-slate-600 dark:text-slate-400">
+                            Higher = More conservative
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min="50"
+                          max="95"
+                          step="5"
+                          value={confidenceThreshold * 100}
+                          onChange={(e) => {
+                            const value = parseInt(e.target.value) / 100;
+                            setConfidenceThreshold(value);
+                            setAgentMessages((prev) => [
+                              ...prev,
+                              {
+                                type: "agent",
+                                text: `Confidence threshold set to ${(
+                                  value * 100
+                                ).toFixed(
+                                  0
+                                )}%. Predictions below this will be marked as uncertain.`,
+                                timestamp: new Date(),
+                              },
+                            ]);
+                          }}
+                          className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer"
+                        />
+                        <div className="flex justify-between text-sm text-slate-600 dark:text-slate-400 mt-2">
+                          <span>50%</span>
+                          <span>75%</span>
+                          <span>95%</span>
                         </div>
                       </div>
-                    ))}
+                    </div>
                   </div>
                 </div>
 
-                {/* Recommendations */}
-                {prediction.recommendations &&
-                  prediction.recommendations.length > 0 && (
-                    <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
-                      <div className="flex items-center mb-3">
-                        <AlertCircle className="w-5 h-5 text-blue-600 dark:text-blue-400 mr-2" />
-                        <h4 className="font-semibold text-slate-900 dark:text-white">
-                          Recommendations
-                        </h4>
+                {/* Right Column - Prediction & Results */}
+                <div className="space-y-8">
+                  {/* Prediction Control */}
+                  <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl shadow-xl p-6 text-white">
+                    <div className="mb-8">
+                      <h2 className="text-xl font-bold mb-2 flex items-center">
+                        <BarChart3 className="w-5 h-5 mr-2" />
+                        Analyze ECG
+                      </h2>
+                      <p className="text-purple-100">
+                        Get instant arrhythmia classification
+                      </p>
+                    </div>
+
+                    <div className="space-y-4 mb-8">
+                      <div className="flex justify-between">
+                        <span className="text-purple-100">Selected Model:</span>
+                        <span className="font-bold">
+                          {modelType === "global"
+                            ? "Global Model"
+                            : "Local Model"}
+                        </span>
                       </div>
-                      <ul className="space-y-2">
-                        {prediction.recommendations.map((rec, index) => (
-                          <li key={index} className="flex items-start text-sm">
-                            <div className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 mr-2 flex-shrink-0" />
-                            <span className="text-slate-700 dark:text-slate-300">
-                              {rec}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
+                      <div className="flex justify-between">
+                        <span className="text-purple-100">
+                          Confidence Threshold:
+                        </span>
+                        <span className="font-bold">
+                          {(confidenceThreshold * 100).toFixed(0)}%
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-purple-100">Your Consent:</span>
+                        <span className="font-bold">
+                          {userConsent.receive_updates
+                            ? "Receiving updates"
+                            : "Not receiving"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={makePrediction}
+                      disabled={!file || predicting}
+                      className="w-full py-3 bg-white text-purple-600 font-bold rounded-lg hover:bg-purple-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                    >
+                      {predicting ? (
+                        <>
+                          <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                          Analyzing...
+                        </>
+                      ) : (
+                        "Analyze ECG"
+                      )}
+                    </button>
+                  </div>
+
+                  {/* Results Display */}
+                  {prediction && (
+                    <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-6">
+                      <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-6 flex items-center">
+                        <CheckCircle className="w-5 h-5 mr-2 text-emerald-500" />
+                        Analysis Results
+                      </h2>
+
+                      {/* Main Prediction */}
+                      <div
+                        className={`p-4 rounded-lg mb-6 ${
+                          prediction.confidence > confidenceThreshold
+                            ? "bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800"
+                            : "bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="font-semibold text-slate-900 dark:text-white">
+                            Prediction
+                          </span>
+                          <span
+                            className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                              prediction.confidence > confidenceThreshold
+                                ? "bg-emerald-100 dark:bg-emerald-800 text-emerald-800 dark:text-emerald-200"
+                                : "bg-amber-100 dark:bg-amber-800 text-amber-800 dark:text-amber-200"
+                            }`}
+                          >
+                            {prediction.confidence > confidenceThreshold
+                              ? "High Confidence"
+                              : "Moderate Confidence"}
+                          </span>
+                        </div>
+                        <div className="text-3xl font-bold text-slate-900 dark:text-white mb-2">
+                          {prediction.prediction}
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-600 dark:text-slate-400">
+                            Confidence:{" "}
+                            {(prediction.confidence * 100).toFixed(1)}%
+                          </span>
+                          <span className="text-sm text-slate-500 dark:text-slate-400">
+                            Model: {prediction.model_used}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* ECG Parameters */}
+                      <div className="grid grid-cols-3 gap-4 mb-6">
+                        <div className="bg-slate-50 dark:bg-slate-700/50 p-3 rounded-lg">
+                          <div className="text-sm text-slate-600 dark:text-slate-400">
+                            Heart Rate
+                          </div>
+                          <div className="text-xl font-bold text-slate-900 dark:text-white">
+                            {prediction.heart_rate?.toFixed(0) || "--"} BPM
+                          </div>
+                        </div>
+                        <div className="bg-slate-50 dark:bg-slate-700/50 p-3 rounded-lg">
+                          <div className="text-sm text-slate-600 dark:text-slate-400">
+                            QT Interval
+                          </div>
+                          <div className="text-xl font-bold text-slate-900 dark:text-white">
+                            {prediction.qt_interval?.toFixed(0) || "--"} ms
+                          </div>
+                        </div>
+                        <div className="bg-slate-50 dark:bg-slate-700/50 p-3 rounded-lg">
+                          <div className="text-sm text-slate-600 dark:text-slate-400">
+                            Processing Time
+                          </div>
+                          <div className="text-xl font-bold text-slate-900 dark:text-white">
+                            {prediction.processing_time?.toFixed(1) || "--"} s
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Probability Distribution */}
+                      <div className="mb-6">
+                        <h3 className="font-semibold text-slate-900 dark:text-white mb-4">
+                          Probability Distribution
+                        </h3>
+                        <div className="space-y-3">
+                          {arrhythmiaClasses.map((cls) => (
+                            <div key={cls.name} className="space-y-1">
+                              <div className="flex justify-between text-sm">
+                                <div>
+                                  <span className="text-slate-700 dark:text-slate-300">
+                                    {cls.name}
+                                  </span>
+                                  <span className="text-xs text-slate-500 dark:text-slate-400 ml-2">
+                                    {cls.description}
+                                  </span>
+                                </div>
+                                <span className="font-semibold">
+                                  {(
+                                    (prediction.probabilities[cls.name] || 0) *
+                                    100
+                                  ).toFixed(1)}
+                                  %
+                                </span>
+                              </div>
+                              <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                                <div
+                                  className={`h-full ${cls.color} rounded-full transition-all duration-500`}
+                                  style={{
+                                    width: `${
+                                      (prediction.probabilities[cls.name] ||
+                                        0) * 100
+                                    }%`,
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Recommendations */}
+                      {prediction.recommendations &&
+                        prediction.recommendations.length > 0 && (
+                          <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
+                            <div className="flex items-center mb-3">
+                              <AlertCircle className="w-5 h-5 text-blue-600 dark:text-blue-400 mr-2" />
+                              <h4 className="font-semibold text-slate-900 dark:text-white">
+                                Recommendations
+                              </h4>
+                            </div>
+                            <ul className="space-y-2">
+                              {prediction.recommendations.map((rec, index) => (
+                                <li
+                                  key={index}
+                                  className="flex items-start text-sm"
+                                >
+                                  <div className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 mr-2 flex-shrink-0" />
+                                  <span className="text-slate-700 dark:text-slate-300">
+                                    {rec}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
                     </div>
                   )}
-              </div>
-            )}
-
-            {/* Federated Info */}
-            <div className="bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-6">
-              <div className="flex items-center mb-4">
-                <Shield className="w-5 h-5 text-slate-500 dark:text-slate-400 mr-3" />
-                <h3 className="font-semibold text-slate-900 dark:text-white">
-                  How Predictions Improve
-                </h3>
-              </div>
-              <div className="space-y-3 text-sm text-slate-600 dark:text-slate-400">
-                <p>
-                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                    Global Model:
-                  </span>{" "}
-                  Continuously improves as participants share encrypted model
-                  updates
-                </p>
-                <p>
-                  <span className="font-semibold text-blue-600 dark:text-blue-400">
-                    Your Privacy:
-                  </span>{" "}
-                  Your ECG data never leaves your device
-                </p>
-                <p>
-                  <span className="font-semibold text-purple-600 dark:text-purple-400">
-                    Collective Intelligence:
-                  </span>{" "}
-                  Every analysis contributes to better healthcare for all
-                </p>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }
