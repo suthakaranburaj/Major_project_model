@@ -1,11 +1,14 @@
-from fastapi import APIRouter, Request, HTTPException, status, Body
-from typing import Optional
+from fastapi import APIRouter, Request, HTTPException, status, Body, UploadFile, File, Form
+from typing import Optional, Dict, Any
+import base64
+import logging
 from app.api.controllers.sessions_controller import sessions_controller
 from app.api.controllers.messages_controller import messages_controller
 from app.db.mongodb import mongodb
 from bson import ObjectId
 
-router = APIRouter(prefix="/api/v1/sessions", tags=["Sessions"]) 
+router = APIRouter(prefix="/api/v1/sessions", tags=["Sessions"])
+logger = logging.getLogger(__name__)
 
 
 @router.post("/")
@@ -91,20 +94,187 @@ async def get_messages(request: Request, session_id: str, limit: int = 50, skip:
 
 
 @router.post("/{session_id}/query")
-async def send_query(request: Request, session_id: str, body: dict = Body(...)):
-    text = body.get("text")
-    if not text:
-        raise HTTPException(status_code=400, detail="Missing 'text' in body")
-
-    # verify session exists
+async def send_query(
+    request: Request,
+    session_id: str,
+    text: Optional[str] = Form(None),
+    image: Optional[UploadFile] = File(None),
+    body: Optional[Dict[str, Any]] = Body(None, embed=False)
+):
+    """
+    Send a query with optional text and/or image.
+    Supports both form-data (for file upload) and JSON body.
+    """
+    logger.debug(f"Received query for session {session_id}")
+    
+    # Check if request is multipart/form-data or JSON
+    content_type = request.headers.get("content-type", "")
+    
+    # Initialize variables
+    query_text = ""
+    image_data = None
+    
+    # Handle multipart/form-data (file upload)
+    if "multipart/form-data" in content_type:
+        logger.debug("Processing form-data request")
+        query_text = text or ""
+        
+        if image:
+            logger.debug(f"Image file received: {image.filename}, type: {image.content_type}")
+            try:
+                image_bytes = await image.read()
+                if image_bytes:
+                    image_data = base64.b64encode(image_bytes).decode('utf-8')
+                    # Create data URL format
+                    image_data = f"data:{image.content_type};base64,{image_data}"
+                    logger.debug(f"Image data processed, length: {len(image_data)}")
+                else:
+                    logger.warning("Image file is empty")
+            except Exception as e:
+                logger.error(f"Error processing image: {e}", exc_info=True)
+                raise HTTPException(status_code=400, detail=f"Error processing image: {str(e)}")
+    
+    # Handle JSON body
+    else:
+        logger.debug("Processing JSON request")
+        if body is None:
+            try:
+                body = await request.json()
+            except Exception:
+                body = {}
+        
+        query_text = body.get("text") or body.get("message") or ""
+        image_data = body.get("image")  # Base64 image data from JSON
+        
+        if image_data:
+            logger.debug(f"Image data from JSON, length: {len(image_data)}")
+    
+    # Validate that we have at least text or image
+    if not query_text and not image_data:
+        logger.warning("No text or image provided")
+        raise HTTPException(
+            status_code=400, 
+            detail="Either 'text' or 'image' must be provided in the request"
+        )
+    
+    logger.debug(f"Query text: {query_text[:100] if query_text else 'None'}")
+    logger.debug(f"Image data present: {image_data is not None}")
+    
+    # Verify session exists
     session = await mongodb.find_session(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
-
+    
+    # Check authorization
     user_id = getattr(request.state, "user_id", None)
     sess_user = session.get("user_id")
     if sess_user and user_id and str(sess_user) != str(user_id):
         raise HTTPException(status_code=403, detail="Forbidden")
+    
+    # Call the messages controller with both text and image data
+    try:
+        result = await messages_controller.send_query(
+            session_id=session_id,
+            text=query_text,
+            image_data=image_data
+        )
+        
+        logger.debug(f"Message controller result received, prediction: {result.get('prediction')}")
+        
+        # Format the response
+        response_data = {
+            "session_id": session_id,
+            "query": query_text,
+            "reply": result.get("reply", ""),
+            "has_image": image_data is not None,
+        }
+        
+        # Include prediction results if available
+        prediction = result.get("prediction")
+        if prediction:
+            response_data["prediction"] = prediction
+            
+            # For backward compatibility, also include condition and confidence
+            if prediction.get("has_prediction"):
+                response_data["condition"] = prediction.get("class")
+                response_data["confidence"] = prediction.get("confidence")
+            else:
+                response_data["condition"] = "Unknown"
+                response_data["confidence"] = 0.0
+        
+        # Include message IDs if available
+        if result.get("user_message_id"):
+            response_data["user_message_id"] = result.get("user_message_id")
+        if result.get("assistant_message_id"):
+            response_data["assistant_message_id"] = result.get("assistant_message_id")
+        
+        return response_data
+        
+    except Exception as e:
+        logger.error(f"Error processing query: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=500, 
+            detail=f"Error processing query: {str(e)}"
+        )
 
-    result = await messages_controller.send_query(session_id, text)
-    return result
+
+# Optional: Add a separate endpoint for direct image prediction if needed
+@router.post("/{session_id}/predict")
+async def predict_ecg_image(
+    request: Request,
+    session_id: str,
+    image: UploadFile = File(...)
+):
+    """
+    Direct endpoint for ECG image prediction without chat interaction.
+    """
+    # Verify session exists
+    session = await mongodb.find_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+    
+    # Check authorization
+    user_id = getattr(request.state, "user_id", None)
+    sess_user = session.get("user_id")
+    if sess_user and user_id and str(sess_user) != str(user_id):
+        raise HTTPException(status_code=403, detail="Forbidden")
+    
+    # Process image
+    if not image.content_type.startswith('image/'):
+        raise HTTPException(status_code=400, detail="Invalid file type. Please upload an image.")
+    
+    try:
+        image_bytes = await image.read()
+        if not image_bytes:
+            raise HTTPException(status_code=400, detail="Empty file provided")
+        
+        image_data = base64.b64encode(image_bytes).decode('utf-8')
+        image_data = f"data:{image.content_type};base64,{image_data}"
+        
+        # Use messages controller to process prediction
+        result = await messages_controller.send_query(
+            session_id=session_id,
+            text="",  # Empty text for pure prediction
+            image_data=image_data
+        )
+        
+        prediction = result.get("prediction", {})
+        
+        if prediction.get("has_prediction"):
+            return {
+                "session_id": session_id,
+                "condition": prediction.get("class"),
+                "confidence": prediction.get("confidence"),
+                "message": "Prediction successful"
+            }
+        else:
+            raise HTTPException(
+                status_code=500, 
+                detail=f"Prediction failed: {prediction.get('error', 'Unknown error')}"
+            )
+            
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error in direct prediction: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Error processing image: {str(e)}")

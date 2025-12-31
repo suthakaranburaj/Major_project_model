@@ -43,8 +43,13 @@ export const getSection = async (sectionId, params = {}) => {
 
 // Send message to session -> backend returns { reply }
 export const sendMessage = async (sectionId, payload = {}) => {
+  console.log(payload)
   const text = payload.message || payload.text || "";
-  const resp = await apiClient.post(`/api/v1/sessions/${sectionId}/query`, { text });
+  const image = payload.image || null;
+  const resp = await apiClient.post(`/api/v1/sessions/${sectionId}/query`, {
+    text,
+    image,
+  });
   if (resp.data && resp.data.reply) {
     return { data: { data: { aiMessage: { message: resp.data.reply } } } };
   }

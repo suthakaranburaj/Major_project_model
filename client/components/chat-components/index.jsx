@@ -219,76 +219,86 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
     }
   };
 
-  const handleSendMessage = async () => {
-    // showToast("This feature is not for public use!");
-    // return;
-    if ((!message.trim() && selectedFiles.length === 0) || isLoading) return;
+const handleSendMessage = async () => {
+  if ((!message.trim() && selectedFiles.length === 0) || isLoading) return;
 
-    let sectionToUse = currentSection;
-    let uploadedFiles = [];
+  let sectionToUse = currentSection;
 
-    // Upload files to FastAPI if any
-    // if (selectedFiles.length > 0) {
-    //   try {
-    //     uploadedFiles = await Promise.all(
-    //       selectedFiles.map(async (file) => {
-    //         const res = await message_python(file);
-    //         console.log(res, "user");
-    //         return res; // contains file_id, filename, status, details
-    //       })
-    //     );
-    //   } catch (error) {
-    //     console.error("Error uploading files:", error);
-    //     return;
-    //   }
-    // }
+  if (!currentSection) {
+    try {
+      const title = message.substring(0, 30) || "Files upload";
+      const newSection = await createSection();
+      sectionToUse = newSection.data;
+      setCurrentSection(sectionToUse);
+      setSections((prev) => [sectionToUse, ...prev]);
+    } catch (error) {
+      console.error("Error creating section:", error);
+      return;
+    }
+  }
 
-    // Create new local section if none exists
-    if (!currentSection) {
-      try {
-        const title = message.substring(0, 30) || "Files upload";
-        const newSection = await createSection();
-        sectionToUse = newSection.data;
-        setCurrentSection(sectionToUse);
-        setSections((prev) => [sectionToUse, ...prev]);
-      } catch (error) {
-        console.error("Error creating section:", error);
+  const messageToSend = message;
+  const userMessage = {
+    _id: Date.now() + "-user",
+    message: messageToSend,
+    isUser: true,
+    createdAt: new Date(),
+    files: selectedFiles,
+  };
+
+  setChats((prev) => [...prev, userMessage]);
+  setMessage("");
+  setIsLoading(true);
+
+  try {
+    let imageBase64 = null;
+
+    // Convert the first image file to base64
+    if (selectedFiles.length > 0) {
+      const file = selectedFiles[0];
+
+      // Check if it's an image file
+      if (file.type.startsWith("image/")) {
+        imageBase64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            // Get base64 string
+            const base64 = reader.result;
+            resolve(base64);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      } else {
+        // If it's not an image, show error
+        showToast("Only image files are supported for direct upload");
+        setIsLoading(false);
         return;
       }
     }
 
-    const messageToSend = message;
-    const userMessage = {
-      _id: Date.now() + "-user",
-      message: messageToSend,
-      isUser: true,
+    const searchRes = await sendMessage(currentSection._id, {
+      text: messageToSend,
+      image: imageBase64, // Pass base64 string
+    });
+
+    console.log("API Response:", searchRes);
+
+    const aiMessage = {
+      _id: Date.now() + "-ai",
+      message: searchRes.data.data.aiMessage.message || "",
+      isUser: false,
       createdAt: new Date(),
-      files: uploadedFiles,
     };
-
-    setChats((prev) => [...prev, userMessage]);
-    setMessage("");
-    setSelectedFiles([]);
-    setIsLoading(true);
-
-    try {
-      const searchRes = await sendMessage(currentSection._id, {
-        message: userMessage.message,
-      });
-      // console.log(searchRes,"rrrrr")
-      const aiMessage = {
-        _id: Date.now() + "-ai",
-        message: searchRes.data.data.aiMessage.message || "",
-        isUser: false,
-        createdAt: new Date(),
-      };
-      setChats((prev) => [...prev, aiMessage]);
-    } catch (error) {
-      console.error("Error sending message:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    setChats((prev) => [...prev, aiMessage]);
+  } catch (error) {
+    console.error("Error sending message:", error);
+    showToast("Failed to send message");
+  } finally {
+    setIsLoading(false);
+    setSelectedFiles([]); // Clear selected files after sending
+  }
+};
 
   const handleKeyDown = (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
