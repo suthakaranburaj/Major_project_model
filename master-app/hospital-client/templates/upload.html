@@ -1,0 +1,230 @@
+<!-- templates/upload.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload ECG Dataset</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; padding-top: 20px; }
+        .upload-area { 
+            border: 3px dashed #007bff; 
+            border-radius: 10px; 
+            padding: 50px; 
+            text-align: center; 
+            background-color: #f8f9ff;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .upload-area:hover { background-color: #e9ecef; }
+        .upload-area.dragover { border-color: #28a745; background-color: #e8f5e9; }
+        .class-structure { background-color: #fff; border-radius: 5px; padding: 20px; margin-top: 20px; }
+        .class-badge { margin: 2px; }
+    </style>
+    <div class="file-size-info">
+    <h6><i class="fas fa-info-circle"></i> Upload Information:</h6>
+    <p>Maximum file size: <strong>{{ max_size_gb }} GB</strong></p>
+    <p>For large datasets (10,000+ images):</p>
+    <ul>
+        <li>Compress images using ZIP format</li>
+        <li>Ensure folder structure is correct</li>
+        <li>Use JPG format for smaller file sizes</li>
+        <li>Close other applications to free up memory</li>
+    </ul>
+    <p class="size-warning" id="sizeWarning" style="display: none;">
+        <i class="fas fa-exclamation-triangle"></i> 
+        Large upload in progress. Do not close the browser.
+    </p>
+</div>
+</head>
+<body>
+    <div class="container">
+        <div class="row">
+            <div class="col-md-8 offset-md-2">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h4><i class="fas fa-upload"></i> Upload ECG Dataset</h4>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted">
+                            Upload a ZIP file containing your ECG images organized in the following folder structure:
+                        </p>
+                        
+                        <div class="class-structure">
+                            <h6>Required Folder Structure:</h6>
+                            <div class="mb-3">
+                                {% for class in ['NORM', 'CD', 'MORPH', 'HYP', 'MI', 'RHYTHM', 'STTC'] %}
+                                <span class="badge bg-info class-badge">{{ class }}</span>
+                                {% endfor %}
+                            </div>
+                            <pre style="background-color: #f5f5f5; padding: 15px; border-radius: 5px;">
+dataset.zip
+├── NORM/
+│   ├── image1.png
+│   ├── image2.jpg
+│   └── ...
+├── CD/
+│   ├── image1.png
+│   └── ...
+└── ... (other classes)</pre>
+                        </div>
+                        
+                        <div id="uploadArea" class="upload-area mt-4">
+                            <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
+                            <h4>Drag & Drop your ZIP file here</h4>
+                            <p class="text-muted">or click to browse</p>
+                            <input type="file" id="fileInput" accept=".zip" style="display: none;">
+                            <div class="mt-3">
+                                <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
+                                    <i class="fas fa-folder-open"></i> Browse Files
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div id="uploadProgress" class="mt-4" style="display: none;">
+                            <div class="progress">
+                                <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated" 
+                                     style="width: 0%"></div>
+                            </div>
+                            <p id="progressText" class="text-center mt-2">Uploading...</p>
+                        </div>
+                        
+                        <div id="uploadResult" class="mt-4" style="display: none;">
+                            <div class="alert alert-success">
+                                <h5><i class="fas fa-check-circle"></i> Upload Successful!</h5>
+                                <div id="resultDetails"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-4">
+                            <a href="/" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Back to Dashboard
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadProgress = document.getElementById('uploadProgress');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+        const uploadResult = document.getElementById('uploadResult');
+        const resultDetails = document.getElementById('resultDetails');
+        
+        // Drag and drop functionality
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, highlight, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, unhighlight, false);
+        });
+        
+        function highlight() {
+            uploadArea.classList.add('dragover');
+        }
+        
+        function unhighlight() {
+            uploadArea.classList.remove('dragover');
+        }
+        
+        uploadArea.addEventListener('drop', handleDrop, false);
+        
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }
+        
+        fileInput.addEventListener('change', function(e) {
+            handleFiles(this.files);
+        });
+        
+        function handleFiles(files) {
+            if (files.length === 0) return;
+            
+            const file = files[0];
+            if (!file.name.endsWith('.zip')) {
+                alert('Please upload a ZIP file');
+                return;
+            }
+            
+            uploadFile(file);
+        }
+        
+        function uploadFile(file) {
+            const formData = new FormData();
+            formData.append('dataset_zip', file);
+            
+            uploadProgress.style.display = 'block';
+            progressBar.style.width = '0%';
+            progressText.textContent = 'Uploading...';
+            
+            const xhr = new XMLHttpRequest();
+            
+            xhr.upload.addEventListener('progress', function(e) {
+                if (e.lengthComputable) {
+                    const percentComplete = (e.loaded / e.total) * 100;
+                    progressBar.style.width = percentComplete + '%';
+                    progressText.textContent = `Uploading: ${Math.round(percentComplete)}%`;
+                }
+            });
+            
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === XMLHttpRequest.DONE) {
+                    try {
+                        const response = JSON.parse(xhr.responseText);
+                        
+                        if (response.success) {
+                            progressBar.style.width = '100%';
+                            progressText.textContent = 'Upload complete!';
+                            
+                            // Show result
+                            resultDetails.innerHTML = `
+                                <p>${response.message}</p>
+                                <h6>Class Distribution:</h6>
+                                <ul>
+                                    ${Object.entries(response.distribution || {}).map(([key, value]) => 
+                                        `<li><strong>${key}:</strong> ${value} images</li>`
+                                    ).join('')}
+                                </ul>
+                            `;
+                            uploadResult.style.display = 'block';
+                            
+                            // Store upload folder for training
+                            if (response.upload_folder) {
+                                sessionStorage.setItem('upload_folder', response.upload_folder);
+                            }
+                        } else {
+                            throw new Error(response.error || 'Upload failed');
+                        }
+                    } catch (error) {
+                        progressText.textContent = 'Error: ' + error.message;
+                        progressBar.classList.add('bg-danger');
+                        alert('Upload failed: ' + error.message);
+                    }
+                }
+            };
+            
+            xhr.open('POST', '/upload');
+            xhr.send(formData);
+        }
+    </script>
+</body>
+</html>

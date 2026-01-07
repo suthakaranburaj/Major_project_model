@@ -1,0 +1,470 @@
+<!-- global_server/templates/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECG Federated Learning - Global Server</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #f8f9fa; }
+        .server-header { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            color: white; 
+            padding: 30px 0; 
+            margin-bottom: 30px; 
+        }
+        .stat-card { 
+            text-align: center; 
+            padding: 20px; 
+            background: white; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,.1); 
+            height: 100%;
+        }
+        .stat-icon { font-size: 2.5rem; margin-bottom: 10px; }
+        .hospital-card { margin-bottom: 15px; }
+        .progress { height: 20px; }
+        .user-info { color: white; }
+        .accuracy-chart { max-height: 300px; }
+    </style>
+</head>
+<body>
+    <div class="server-header">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1><i class="fas fa-globe"></i> ECG Federated Learning - Global Server</h1>
+                    <h4>Central Model Aggregation Hub</h4>
+                    <span class="badge bg-success">Online</span>
+                </div>
+                <div class="user-info text-end">
+                    <p class="mb-0">Logged in as: <strong>{{ username }}</strong></p>
+                    <p class="mb-0">
+                        <a href="/logout" class="text-white text-decoration-none">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </a> | 
+                        <a href="/test_global_model" class="text-white text-decoration-none">
+                            <i class="fas fa-flask"></i> Test Model
+                        </a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Stats Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon text-primary">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <h2>v{{ stats.model_version }}</h2>
+                    <p>Model Version</p>
+                    <small class="text-muted">Accuracy: {{ (stats.model_accuracy * 100)|round(2) }}%</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon text-success">
+                        <i class="fas fa-hospital"></i>
+                    </div>
+                    <h2>{{ stats.total_hospitals }}</h2>
+                    <p>Total Hospitals</p>
+                    <small class="text-muted">{{ stats.active_hospitals }} Active</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon text-warning">
+                        <i class="fas fa-sync-alt"></i>
+                    </div>
+                    <h2>{{ stats.total_updates }}</h2>
+                    <p>Pending Updates</p>
+                    <small class="text-muted">Ready for aggregation</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon text-info">
+                        <i class="fas fa-history"></i>
+                    </div>
+                    <h2>{{ model_history|length }}</h2>
+                    <p>Aggregations</p>
+                    <small class="text-muted">Last: {{ stats.last_aggregation[:10] }}</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Accuracy Chart -->
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5><i class="fas fa-chart-line"></i> Model Accuracy Over Versions</h5>
+            </div>
+            <div class="card-body">
+                <div class="accuracy-chart">
+                    <canvas id="accuracyChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        {% if username == 'admin' %}
+        <!-- Admin Panel -->
+        <div class="card mb-4">
+            <div class="card-header bg-danger text-white">
+                <h5><i class="fas fa-user-shield"></i> Admin Panel - Client Management</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Add New Hospital Client</h6>
+                        <div class="mb-3">
+                            <input type="text" id="clientUsername" class="form-control mb-2" placeholder="Username">
+                            <input type="password" id="clientPassword" class="form-control mb-2" placeholder="Password">
+                            <input type="text" id="clientName" class="form-control mb-2" placeholder="Hospital Name">
+                            <button class="btn btn-primary w-100" onclick="addClient()">
+                                <i class="fas fa-plus"></i> Add Client
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Existing Clients (Max: 5)</h6>
+                        <div class="list-group" id="clientList">
+                            <!-- Clients will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Control Panel -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="fas fa-cogs"></i> Server Controls</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <button class="btn btn-success w-100 mb-2" onclick="triggerAggregation()">
+                            <i class="fas fa-arrows-alt-h"></i> Aggregate Now
+                        </button>
+                        <small class="text-muted">Manually trigger weight aggregation</small>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-info w-100 mb-2" onclick="refreshStatus()">
+                            <i class="fas fa-redo"></i> Refresh Status
+                        </button>
+                        <small class="text-muted">Update all information</small>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-warning w-100 mb-2" onclick="getModelInfo()">
+                            <i class="fas fa-info-circle"></i> Model Details
+                        </button>
+                        <small class="text-muted">View model specifications</small>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="/test_global_model" class="btn btn-secondary w-100 mb-2">
+                            <i class="fas fa-flask"></i> Test Model
+                        </a>
+                        <small class="text-muted">Test global model with images</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Registered Hospitals -->
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5><i class="fas fa-hospital-alt"></i> Registered Hospitals ({{ hospitals|length }})</h5>
+            </div>
+            <div class="card-body">
+                {% if hospitals %}
+                <div class="row">
+                    {% for hospital_id, hospital in hospitals.items() %}
+                    <div class="col-md-6">
+                        <div class="card hospital-card">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h6 class="card-title">
+                                            <i class="fas fa-hospital me-2"></i>{{ hospital.name }}
+                                        </h6>
+                                        <p class="card-text mb-1">
+                                            <small>ID: {{ hospital_id }}</small><br>
+                                            <small>Username: {{ hospital.username }}</small><br>
+                                            <small>Last seen: {{ hospital.last_seen[:19] if hospital.last_seen else 'Never' }}</small><br>
+                                            <small>Total updates: {{ hospital.total_updates }}</small>
+                                        </p>
+                                        {% if hospital.last_accuracy %}
+                                        <small class="text-success">
+                                            Last accuracy: {{ (hospital.last_accuracy * 100)|round(2) }}%
+                                        </small>
+                                        {% endif %}
+                                    </div>
+                                    <div>
+                                        <span class="badge bg-{{ 'success' if hospital.active else 'secondary' }}">
+                                            {{ 'Active' if hospital.active else 'Inactive' }}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="mt-2">
+                                    <small class="text-muted">
+                                        Pending updates: {{ hospital_weights[hospital_id]|length if hospital_id in hospital_weights else 0 }}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No hospitals registered yet</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5><i class="fas fa-history"></i> Recent Aggregations</h5>
+            </div>
+            <div class="card-body">
+                {% if model_history[-5:] %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Version</th>
+                                <th>Date</th>
+                                <th>Hospitals</th>
+                                <th>Samples</th>
+                                <th>Accuracy</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for agg in model_history[-5:][::-1] %}
+                            <tr>
+                                <td><strong>v{{ agg.model_version }}</strong></td>
+                                <td>{{ agg.timestamp[:16] }}</td>
+                                <td>{{ agg.num_hospitals }}</td>
+                                <td>{{ agg.total_samples }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if agg.accuracy > 0.8 else 'warning' if agg.accuracy > 0.6 else 'danger' }}">
+                                        {{ (agg.accuracy * 100)|round(2) }}%
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No aggregations yet</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Initialize accuracy chart
+        const accuracyCtx = document.getElementById('accuracyChart').getContext('2d');
+        
+        // Prepare data safely - corrected approach
+        let accuracyData = [];
+        try {
+            accuracyData = {{ accuracy_history|tojson }};
+        } catch (e) {
+            accuracyData = [];
+        }
+        
+        const labels = accuracyData.map(item => 'v' + item.version);
+        const accuracies = accuracyData.map(item => item.accuracy);
+        
+        const accuracyChart = new Chart(accuracyCtx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Model Accuracy',
+                    data: accuracies,
+                    borderColor: '#28a745',
+                    backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 1,
+                        ticks: {
+                            callback: function(value) {
+                                return (value * 100) + '%';
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return 'Accuracy: ' + (context.parsed.y * 100).toFixed(2) + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Admin functions - corrected approach
+        {% if username == 'admin' %}
+        function loadClients() {
+            fetch('/admin/list_clients')
+                .then(response => response.json())
+                .then(data => {
+                    const clientList = document.getElementById('clientList');
+                    clientList.innerHTML = '';
+                    
+                    if (data.total === 0) {
+                        clientList.innerHTML = '<p class="text-muted">No clients added yet</p>';
+                        return;
+                    }
+                    
+                    data.clients.forEach(client => {
+                        const clientItem = document.createElement('div');
+                        clientItem.className = 'list-group-item d-flex justify-content-between align-items-center';
+                        clientItem.innerHTML = `
+                            <div>
+                                <strong>${client.username}</strong><br>
+                                <small>${client.hospital_name}</small>
+                            </div>
+                            <button class="btn btn-sm btn-danger" onclick="deleteClient('${client.username}')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        `;
+                        clientList.appendChild(clientItem);
+                    });
+                });
+        }
+
+        function addClient() {
+            const username = document.getElementById('clientUsername').value;
+            const password = document.getElementById('clientPassword').value;
+            const hospitalName = document.getElementById('clientName').value;
+            
+            if (!username || !password) {
+                alert('Username and password are required');
+                return;
+            }
+            
+            fetch('/admin/add_client', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    username: username,
+                    password: password,
+                    hospital_name: hospitalName || username
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    document.getElementById('clientUsername').value = '';
+                    document.getElementById('clientPassword').value = '';
+                    document.getElementById('clientName').value = '';
+                    loadClients();
+                    location.reload(); // Refresh to show new hospital
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            });
+        }
+
+        function deleteClient(username) {
+            if (confirm(`Are you sure you want to delete client ${username}?`)) {
+                fetch('/admin/delete_client', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: username })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        loadClients();
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                });
+            }
+        }
+        
+        // Load clients on page load
+        document.addEventListener('DOMContentLoaded', loadClients);
+        {% endif %}
+
+        // Server control functions
+        function triggerAggregation() {
+            if (confirm('Trigger federated aggregation now?')) {
+                fetch('/aggregate', { method: 'POST' })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            alert(data.message);
+                            setTimeout(() => location.reload(), 1000);
+                        } else {
+                            alert('Error: ' + data.message);
+                        }
+                    })
+                    .catch(error => {
+                        alert('Error triggering aggregation: ' + error);
+                    });
+            }
+        }
+
+        function refreshStatus() {
+            fetch('/hospital_stats')
+                .then(response => response.json())
+                .then(data => {
+                    let message = `Current Status:\n`;
+                    message += `Total Hospitals: ${data.total_hospitals}\n`;
+                    message += `Active Hospitals: ${data.active_hospitals}\n`;
+                    message += `Pending Updates: ${data.hospitals.reduce((sum, h) => sum + h.pending_updates, 0)}`;
+                    
+                    alert(message);
+                });
+        }
+
+        function getModelInfo() {
+            fetch('/model_performance')
+                .then(response => response.json())
+                .then(data => {
+                    let message = `Global Model Performance:\n`;
+                    message += `Current Version: v${data.current_version}\n`;
+                    message += `Total Aggregations: ${data.total_aggregations}\n`;
+                    message += `Average Accuracy: ${(data.performance_metrics.avg_accuracy * 100).toFixed(2)}%\n`;
+                    message += `Best Accuracy: ${(data.performance_metrics.best_accuracy * 100).toFixed(2)}%`;
+                    
+                    alert(message);
+                });
+        }
+
+        // Auto-refresh every 30 seconds
+        setInterval(() => {
+            location.reload();
+        }, 30000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "admin": {
+    "password": "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9",
+    "role": "admin",
+    "created_at": "2026-01-01T17:57:55.738345"
+  },
+  "kamlesh": {
+    "password": "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3",
+    "role": "hospital",
+    "hospital_name": "kamlesh",
+    "created_at": "2026-01-01T18:22:04.277697",
+    "active": true
+  },
+  "james": {
+    "password": "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3",
+    "role": "hospital",
+    "hospital_name": "james",
+    "created_at": "2026-01-01T18:23:26.161094",
+    "active": true
+  }
+}

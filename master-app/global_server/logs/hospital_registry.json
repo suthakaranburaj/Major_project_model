@@ -1,0 +1,22 @@
+{
+  "HOSP_007": {
+    "name": "kamlesh",
+    "username": "kamlesh",
+    "registered_at": "2026-01-01T18:22:04.277697",
+    "active": true,
+    "last_seen": "2026-01-07T10:20:16.497581",
+    "total_updates": 1,
+    "last_accuracy": 0.14402173459529877,
+    "last_model_version": 1
+  },
+  "HOSP_002": {
+    "name": "james",
+    "username": "james",
+    "registered_at": "2026-01-01T18:23:26.161094",
+    "active": true,
+    "last_seen": "2026-01-07T10:11:57.113877",
+    "total_updates": 2,
+    "last_accuracy": 0.1616847813129425,
+    "last_model_version": 1
+  }
+}
