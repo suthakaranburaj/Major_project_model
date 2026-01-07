@@ -22,7 +22,21 @@ async def list_sessions(request: Request, limit: int = 50, skip: int = 0):
     if not user_id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
     sessions = await sessions_controller.list_sessions_for_user(user_id, limit=limit, skip=skip)
-    return {"sessions": sessions}
+    # Serialize ObjectId and datetimes
+    out = []
+    for s in sessions:
+        sid = s.get("_id") or s.get("id")
+        try:
+            sid = str(sid)
+        except Exception:
+            sid = sid
+        out.append({
+            "_id": sid,
+            "metadata": s.get("metadata", {}),
+            "created_at": s.get("created_at"),
+            "last_active": s.get("last_active"),
+        })
+    return {"sessions": out}
 
 
 @router.get("/{session_id}/messages")
@@ -39,7 +53,41 @@ async def get_messages(request: Request, session_id: str, limit: int = 50, skip:
         raise HTTPException(status_code=403, detail="Forbidden")
 
     messages = await messages_controller.get_messages(session_id, limit=limit, skip=skip)
-    return {"session_id": session_id, "messages": messages}
+    # serialize messages
+    serialized = []
+    for m in messages:
+        mid = m.get("_id") or m.get("id")
+        try:
+            mid = str(mid)
+        except Exception:
+            mid = mid
+
+        sess_id = m.get("session_id")
+        try:
+            sess_id = str(sess_id)
+        except Exception:
+            sess_id = sess_id
+
+        created = m.get("created_at") or m.get("createdAt")
+        if hasattr(created, "isoformat"):
+            created = created.isoformat()
+
+        updated = m.get("updated_at") or m.get("updatedAt")
+        if hasattr(updated, "isoformat"):
+            updated = updated.isoformat()
+
+        serialized.append({
+            "_id": mid,
+            "session_id": sess_id,
+            "role": m.get("role"),
+            "content": m.get("content"),
+            "status": m.get("status"),
+            "meta": m.get("meta", {}),
+            "created_at": created,
+            "updated_at": updated,
+        })
+
+    return {"session_id": session_id, "messages": serialized}
 
 
 @router.post("/{session_id}/query")
