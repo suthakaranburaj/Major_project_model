@@ -910,8 +910,8 @@ if __name__ == '__main__':
     print("ACADEMICALLY CORRECT Federated ECG Global Server")
     print(f"Model Version: v{model_version}")
     print(f"True Test Set Evaluation: {'YES' if os.path.exists('test_data') else 'NO (using weighted accuracy)'}")
-    print(f"Admin Login: http://localhost:8080/login")
+    print(f"Admin Login: http://localhost:9000/login")
     print(f"Admin Username: admin, Password: admin123")
     print(f"{'='*60}\n")
     
-    app.run(debug=True, port=8080, threaded=True)
+    app.run(debug=True, port=9000, threaded=True)

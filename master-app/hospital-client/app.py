@@ -29,7 +29,7 @@ app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024 * 1024  # 5GB max
 app.config['UPLOAD_FOLDER'] = 'uploads'
 app.config['ALLOWED_EXTENSIONS'] = {'png', 'jpg', 'jpeg', 'bmp', 'tiff', 'zip'}
 app.config['TRAIN_BATCH_SIZE'] = 16
-app.config['GLOBAL_SERVER_URL'] = 'http://localhost:8080'
+app.config['GLOBAL_SERVER_URL'] = 'http://localhost:9000'
 app.config['LEARNING_RATE'] = 3e-4
 
 # Create directories

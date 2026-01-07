@@ -9,7 +9,7 @@ def test_global_server():
     
     # Test 1: Check if server is running
     try:
-        response = requests.get("http://localhost:8080/get_global_weights")
+        response = requests.get("http://localhost:9000/get_global_weights")
         if response.status_code == 200:
             data = response.json()
             print(f"✓ Global server is running")
@@ -23,7 +23,7 @@ def test_global_server():
     # Test 2: Test admin login
     print("\nTesting Admin Login...")
     try:
-        response = requests.post("http://localhost:8080/login", 
+        response = requests.post("http://localhost:9000/login", 
                                 data={'username': 'admin', 'password': 'admin123'})
         if response.status_code == 302:  # Redirect means success
             print("✓ Admin login successful")
@@ -37,7 +37,7 @@ def test_global_server():
     try:
         # First login as admin (simulate session)
         session = requests.Session()
-        session.post("http://localhost:8080/login", 
+        session.post("http://localhost:9000/login", 
                     data={'username': 'admin', 'password': 'admin123'})
         
         # Add hospital client
@@ -46,7 +46,7 @@ def test_global_server():
             'password': 'test123',
             'hospital_name': 'Test Hospital'
         }
-        response = session.post("http://localhost:8080/admin/add_client", 
+        response = session.post("http://localhost:9000/admin/add_client", 
                                json=hospital_data)
         if response.status_code == 200:
             data = response.json()
