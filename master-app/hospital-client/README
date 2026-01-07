@@ -1,0 +1,15 @@
+# Federated Learning - ECG Classification System
+
+## Hospital Local Training Application
+
+This is a Flask-based web application for hospitals to:
+1. Upload bulk ECG images organized by class
+2. Train a MobileNetV2 model locally
+3. View calculated gradients/parameters
+4. Test the model on individual ECG images
+
+## Setup Instructions
+
+1. **Install dependencies:**
+```bash
+pip install -r requirements.txt
