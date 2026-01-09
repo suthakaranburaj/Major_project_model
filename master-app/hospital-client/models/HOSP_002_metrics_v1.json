@@ -1,0 +1,75 @@
+{
+  "training_history": {
+    "loss": [
+      1.796077013015747
+    ],
+    "accuracy": [
+      0.2768762707710266
+    ],
+    "val_loss": [
+      3.319242000579834
+    ],
+    "val_accuracy": [
+      0.145380437374115
+    ],
+    "lr": [
+      0.0003000000142492354
+    ]
+  },
+  "final_metrics": {
+    "val_accuracy": 0.145380437374115,
+    "val_loss": 3.319242000579834
+  },
+  "training_stats": {
+    "final_val_accuracy": 0.145380437374115,
+    "final_val_loss": 3.319242000579834,
+    "training_samples": 2974,
+    "validation_samples": 739,
+    "epochs": 1,
+    "hospital_id": "HOSP_002",
+    "hospital_name": "james",
+    "class_distribution": {
+      "NORM": 522,
+      "CD": 548,
+      "MORPH": 535,
+      "HYP": 526,
+      "MI": 524,
+      "RHYTHM": 534,
+      "STTC": 524
+    },
+    "frozen_layers": [
+      "conv1",
+      "bn1",
+      "pool1",
+      "conv2",
+      "bn2",
+      "pool2"
+    ],
+    "trainable_layers": [
+      "input",
+      "relu1",
+      "relu2",
+      "conv3",
+      "bn3",
+      "relu3",
+      "pool3",
+      "conv4",
+      "bn4",
+      "relu4",
+      "gap",
+      "dense1",
+      "dropout1",
+      "output"
+    ]
+  },
+  "timestamp": "2026-01-09T21:51:02.327563",
+  "global_model_version": 1,
+  "frozen_layers": [
+    "conv1",
+    "bn1",
+    "pool1",
+    "conv2",
+    "bn2",
+    "pool2"
+  ]
+}

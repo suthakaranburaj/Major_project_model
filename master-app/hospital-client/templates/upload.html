@@ -1,229 +1,475 @@
-<!-- templates/upload.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Upload ECG Dataset</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>Upload Dataset - Hospital Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
-        body { background-color: #f8f9fa; padding-top: 20px; }
-        .upload-area { 
-            border: 3px dashed #007bff; 
-            border-radius: 10px; 
-            padding: 50px; 
-            text-align: center; 
-            background-color: #f8f9ff;
-            cursor: pointer;
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+        }
+        .animate-float { animation: float 6s ease-in-out infinite; }
+        .animation-delay-1000 { animation-delay: 1s; }
+        .animation-delay-2000 { animation-delay: 2s; }
+        .animation-delay-3000 { animation-delay: 3s; }
+        
+        .upload-area {
+            border: 3px dashed #d1d5db;
             transition: all 0.3s;
         }
-        .upload-area:hover { background-color: #e9ecef; }
-        .upload-area.dragover { border-color: #28a745; background-color: #e8f5e9; }
-        .class-structure { background-color: #fff; border-radius: 5px; padding: 20px; margin-top: 20px; }
-        .class-badge { margin: 2px; }
+        .upload-area:hover, .upload-area.dragover {
+            border-color: #3b82f6;
+            background-color: rgba(59, 130, 246, 0.05);
+        }
     </style>
-    <div class="file-size-info">
-    <h6><i class="fas fa-info-circle"></i> Upload Information:</h6>
-    <p>Maximum file size: <strong>{{ max_size_gb }} GB</strong></p>
-    <p>For large datasets (10,000+ images):</p>
-    <ul>
-        <li>Compress images using ZIP format</li>
-        <li>Ensure folder structure is correct</li>
-        <li>Use JPG format for smaller file sizes</li>
-        <li>Close other applications to free up memory</li>
-    </ul>
-    <p class="size-warning" id="sizeWarning" style="display: none;">
-        <i class="fas fa-exclamation-triangle"></i> 
-        Large upload in progress. Do not close the browser.
-    </p>
-</div>
 </head>
-<body>
-    <div class="container">
-        <div class="row">
-            <div class="col-md-8 offset-md-2">
-                <div class="card">
-                    <div class="card-header bg-primary text-white">
-                        <h4><i class="fas fa-upload"></i> Upload ECG Dataset</h4>
+<body class="bg-slate-50 dark:bg-slate-950 min-h-screen">
+    <!-- Background Decoration -->
+    <div class="fixed inset-0 -z-10 bg-[radial-gradient(45rem_45rem_at_50%_50%,_theme(colors.emerald.100/50%),_transparent)] dark:bg-[radial-gradient(45rem_45rem_at_50%_50%,_theme(colors.emerald.950/40%),_theme(colors.slate.950))]" aria-hidden="true"></div>
+
+    <!-- Floating Icons Animation -->
+    <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+        <i class="fas fa-database absolute top-20 left-10 w-8 h-8 text-slate-300 dark:text-slate-800 animate-float"></i>
+        <i class="fas fa-file-archive absolute top-40 right-20 w-6 h-6 text-slate-300 dark:text-slate-800 animate-float animation-delay-1000"></i>
+        <i class="fas fa-folder-open absolute bottom-40 left-20 w-7 h-7 text-slate-300 dark:text-slate-800 animate-float animation-delay-2000"></i>
+        <i class="fas fa-cloud-upload absolute top-60 right-40 w-5 h-5 text-slate-300 dark:text-slate-800 animate-float animation-delay-3000"></i>
+    </div>
+
+    <!-- Navigation -->
+    <div class="fixed top-4 left-4 right-4 z-50 flex justify-between">
+        <a href="/" class="group inline-flex items-center px-4 py-2 bg-white/70 dark:bg-slate-800/70 backdrop-blur-lg rounded-full ring-1 ring-slate-200 dark:ring-slate-700 shadow-lg hover:shadow-xl transition-all duration-300">
+            <i class="fas fa-arrow-left mr-2 text-slate-700 dark:text-slate-300"></i>
+            <span class="text-slate-700 dark:text-slate-300 font-medium">Back to Dashboard</span>
+        </a>
+        
+        <button onclick="toggleDarkMode()" class="p-3 bg-white/70 dark:bg-slate-800/70 backdrop-blur-lg rounded-full ring-1 ring-slate-200 dark:ring-slate-700 shadow-lg hover:shadow-xl transition-shadow duration-300">
+            <i class="fas fa-moon text-slate-700 dark:text-yellow-400"></i>
+        </button>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-20">
+        <div class="max-w-4xl mx-auto">
+            <!-- Header -->
+            <div class="text-center mb-12">
+                <div class="inline-flex items-center px-4 py-1.5 rounded-full bg-slate-200/50 dark:bg-slate-100/5 ring-1 ring-inset ring-slate-900/10 dark:ring-slate-100/10 mb-6 backdrop-blur-lg">
+                    <i class="fas fa-upload w-4 h-4 text-blue-500 dark:text-blue-400 mr-2"></i>
+                    <span class="text-sm font-medium text-slate-800 dark:text-slate-300">
+                        Dataset Upload
+                    </span>
+                </div>
+                
+                <h1 class="text-4xl sm:text-5xl font-bold tracking-tight text-slate-900 dark:text-white mb-4">
+                    Upload ECG
+                    <span class="block bg-gradient-to-r from-blue-500 to-indigo-500 dark:from-blue-400 dark:to-indigo-400 bg-clip-text text-transparent">
+                        Dataset
+                    </span>
+                </h1>
+                
+                <p class="text-lg text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
+                    Upload a ZIP file containing your hospital's ECG images for federated learning
+                </p>
+            </div>
+
+            <!-- Main Card -->
+            <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-8 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-xl">
+                <!-- Instructions -->
+                <div class="mb-8">
+                    <div class="flex items-center mb-4">
+                        <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-blue-500 to-indigo-500 flex items-center justify-center mr-4">
+                            <i class="fas fa-info-circle text-white"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold text-slate-900 dark:text-white">
+                            Required Folder Structure
+                        </h2>
                     </div>
-                    <div class="card-body">
-                        <p class="text-muted">
-                            Upload a ZIP file containing your ECG images organized in the following folder structure:
-                        </p>
-                        
-                        <div class="class-structure">
-                            <h6>Required Folder Structure:</h6>
-                            <div class="mb-3">
-                                {% for class in ['NORM', 'CD', 'MORPH', 'HYP', 'MI', 'RHYTHM', 'STTC'] %}
-                                <span class="badge bg-info class-badge">{{ class }}</span>
-                                {% endfor %}
-                            </div>
-                            <pre style="background-color: #f5f5f5; padding: 15px; border-radius: 5px;">
-dataset.zip
-├── NORM/
-│   ├── image1.png
-│   ├── image2.jpg
-│   └── ...
-├── CD/
-│   ├── image1.png
-│   └── ...
-└── ... (other classes)</pre>
+                    
+                    <p class="text-slate-700 dark:text-slate-300 mb-4">
+                        Organize your ECG images in folders named after each class:
+                    </p>
+                    
+                    <div class="mb-6">
+                        <h3 class="font-semibold text-slate-900 dark:text-white mb-3">
+                            Supported ECG Classes:
+                        </h3>
+                        <div class="flex flex-wrap gap-2 mb-4">
+                            {% for class in ['NORM', 'CD', 'MORPH', 'HYP', 'MI', 'RHYTHM', 'STTC'] %}
+                            <span class="px-3 py-1.5 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 rounded-full text-sm font-medium">
+                                {{ class }}
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Folder Structure Visualization -->
+                    <div class="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-6 mb-6">
+                        <div class="flex items-center mb-4">
+                            <i class="fas fa-folder-tree text-blue-500 mr-2"></i>
+                            <h4 class="font-semibold text-slate-900 dark:text-white">
+                                Example Structure:
+                            </h4>
                         </div>
                         
-                        <div id="uploadArea" class="upload-area mt-4">
-                            <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
-                            <h4>Drag & Drop your ZIP file here</h4>
-                            <p class="text-muted">or click to browse</p>
-                            <input type="file" id="fileInput" accept=".zip" style="display: none;">
-                            <div class="mt-3">
-                                <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
-                                    <i class="fas fa-folder-open"></i> Browse Files
-                                </button>
+                        <div class="font-mono text-sm text-slate-700 dark:text-slate-300 space-y-2">
+                            <div class="flex items-center">
+                                <i class="fas fa-file-archive text-yellow-500 mr-2"></i>
+                                <span>dataset.zip</span>
                             </div>
-                        </div>
-                        
-                        <div id="uploadProgress" class="mt-4" style="display: none;">
-                            <div class="progress">
-                                <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated" 
-                                     style="width: 0%"></div>
+                            <div class="ml-4">
+                                <div class="flex items-center">
+                                    <i class="fas fa-folder text-blue-500 mr-2"></i>
+                                    <span>NORM/</span>
+                                </div>
+                                <div class="ml-8 space-y-1">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-image text-green-500 mr-2"></i>
+                                        <span>image1.png</span>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <i class="fas fa-image text-green-500 mr-2"></i>
+                                        <span>image2.jpg</span>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <i class="fas fa-ellipsis-h text-slate-500 mr-2"></i>
+                                        <span class="text-slate-500">...</span>
+                                    </div>
+                                </div>
                             </div>
-                            <p id="progressText" class="text-center mt-2">Uploading...</p>
-                        </div>
-                        
-                        <div id="uploadResult" class="mt-4" style="display: none;">
-                            <div class="alert alert-success">
-                                <h5><i class="fas fa-check-circle"></i> Upload Successful!</h5>
-                                <div id="resultDetails"></div>
+                            <div class="ml-4">
+                                <div class="flex items-center">
+                                    <i class="fas fa-folder text-blue-500 mr-2"></i>
+                                    <span>CD/</span>
+                                </div>
+                                <div class="ml-8">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-image text-green-500 mr-2"></i>
+                                        <span>image1.png</span>
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-                        
-                        <div class="mt-4">
-                            <a href="/" class="btn btn-secondary">
-                                <i class="fas fa-arrow-left"></i> Back to Dashboard
-                            </a>
+                            <div class="ml-4">
+                                <div class="flex items-center">
+                                    <i class="fas fa-ellipsis-h text-slate-500 mr-2"></i>
+                                    <span class="text-slate-500">... (other classes)</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
+
+                <!-- File Size Info -->
+                <div class="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-6 mb-8 ring-1 ring-blue-200 dark:ring-blue-800">
+                    <div class="flex items-center mb-4">
+                        <i class="fas fa-info-circle text-blue-500 text-xl mr-3"></i>
+                        <h4 class="font-semibold text-blue-900 dark:text-blue-300">
+                            Upload Information
+                        </h4>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <div class="flex items-start">
+                            <i class="fas fa-hdd text-blue-500 mt-1 mr-3"></i>
+                            <div>
+                                <strong class="text-slate-900 dark:text-white">Maximum file size:</strong>
+                                <span class="text-slate-700 dark:text-slate-300"> {{ max_size_gb }} GB</span>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start">
+                            <i class="fas fa-lightbulb text-yellow-500 mt-1 mr-3"></i>
+                            <div>
+                                <strong class="text-slate-900 dark:text-white">For large datasets (10,000+ images):</strong>
+                                <ul class="mt-1 space-y-1 text-sm text-slate-600 dark:text-slate-400">
+                                    <li>• Compress images using ZIP format</li>
+                                    <li>• Ensure folder structure is correct</li>
+                                    <li>• Use JPG format for smaller file sizes</li>
+                                    <li>• Close other applications to free up memory</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="sizeWarning" class="mt-4 p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg hidden">
+                        <div class="flex items-center">
+                            <i class="fas fa-exclamation-triangle text-yellow-500 mr-2"></i>
+                            <span class="text-yellow-700 dark:text-yellow-300">
+                                Large upload in progress. Do not close the browser.
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Upload Area -->
+                <div id="uploadArea" class="upload-area rounded-2xl p-12 text-center cursor-pointer mb-6"
+                     onclick="document.getElementById('fileInput').click()">
+                    <div class="w-24 h-24 mx-auto mb-6 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 flex items-center justify-center">
+                        <i class="fas fa-cloud-upload-alt text-white text-3xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-slate-900 dark:text-white mb-2">
+                        Drag & Drop your ZIP file here
+                    </h3>
+                    <p class="text-slate-600 dark:text-slate-400 mb-4">
+                        or click to browse
+                    </p>
+                    <input type="file" id="fileInput" accept=".zip" class="hidden">
+                    <button class="inline-flex items-center px-6 py-3 text-base font-semibold text-white bg-blue-600 rounded-full hover:bg-blue-700 transition-all duration-300 shadow-lg hover:shadow-xl">
+                        <i class="fas fa-folder-open mr-2"></i>
+                        Browse Files
+                    </button>
+                </div>
+
+                <!-- Progress Bar -->
+                <div id="uploadProgress" class="hidden mb-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-medium text-slate-700 dark:text-slate-300">
+                            Uploading...
+                        </span>
+                        <span id="progressPercentage" class="text-sm font-medium text-blue-600 dark:text-blue-400">
+                            0%
+                        </span>
+                    </div>
+                    <div class="h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                        <div id="progressBar" class="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <p id="progressText" class="text-center text-sm text-slate-600 dark:text-slate-400 mt-2">
+                        Preparing upload...
+                    </p>
+                </div>
+
+                <!-- Results -->
+                <div id="uploadResult" class="hidden">
+                    <div class="bg-green-50 dark:bg-green-900/20 rounded-2xl p-6 ring-1 ring-green-200 dark:ring-green-800">
+                        <div class="flex items-center mb-4">
+                            <div class="w-12 h-12 rounded-full bg-gradient-to-r from-green-500 to-emerald-500 flex items-center justify-center mr-4">
+                                <i class="fas fa-check-circle text-white text-xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-green-900 dark:text-green-300">
+                                    Upload Successful!
+                                </h3>
+                                <p class="text-green-700 dark:text-green-400">
+                                    Your dataset has been processed successfully
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <div id="resultDetails" class="mt-4">
+                            <!-- Filled by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Back Button -->
+                <div class="mt-8 text-center">
+                    <a href="/" class="group inline-flex items-center justify-center px-6 py-3 text-base font-semibold text-white bg-slate-600 rounded-full hover:bg-slate-700 transition-all duration-300 shadow-lg hover:shadow-xl">
+                        <i class="fas fa-arrow-left mr-2"></i>
+                        Back to Dashboard
+                    </a>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="text-center mt-12 pt-8 border-t border-slate-200 dark:border-slate-800">
+                <p class="text-sm text-slate-500 dark:text-slate-400">
+                    <i class="fas fa-shield-alt text-emerald-500 mr-1"></i>
+                    Federated Learning Client • Your data stays private • Academic Mode
+                </p>
             </div>
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        // DOM elements
         const uploadArea = document.getElementById('uploadArea');
         const fileInput = document.getElementById('fileInput');
         const uploadProgress = document.getElementById('uploadProgress');
         const progressBar = document.getElementById('progressBar');
         const progressText = document.getElementById('progressText');
+        const progressPercentage = document.getElementById('progressPercentage');
         const uploadResult = document.getElementById('uploadResult');
         const resultDetails = document.getElementById('resultDetails');
-        
-        // Drag and drop functionality
+        const sizeWarning = document.getElementById('sizeWarning');
+
+        // Dark mode toggle
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            localStorage.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+        }
+
+        // Check for saved theme
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+
+        // Drag and drop handlers
         ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
             uploadArea.addEventListener(eventName, preventDefaults, false);
+            document.body.addEventListener(eventName, preventDefaults, false);
         });
-        
+
         function preventDefaults(e) {
             e.preventDefault();
             e.stopPropagation();
         }
-        
+
         ['dragenter', 'dragover'].forEach(eventName => {
-            uploadArea.addEventListener(eventName, highlight, false);
+            uploadArea.addEventListener(eventName, () => {
+                uploadArea.classList.add('dragover');
+            }, false);
         });
-        
+
         ['dragleave', 'drop'].forEach(eventName => {
-            uploadArea.addEventListener(eventName, unhighlight, false);
+            uploadArea.addEventListener(eventName, () => {
+                uploadArea.classList.remove('dragover');
+            }, false);
         });
-        
-        function highlight() {
-            uploadArea.classList.add('dragover');
-        }
-        
-        function unhighlight() {
-            uploadArea.classList.remove('dragover');
-        }
-        
+
         uploadArea.addEventListener('drop', handleDrop, false);
-        
+
         function handleDrop(e) {
             const dt = e.dataTransfer;
             const files = dt.files;
             handleFiles(files);
         }
-        
+
         fileInput.addEventListener('change', function(e) {
             handleFiles(this.files);
         });
-        
+
         function handleFiles(files) {
             if (files.length === 0) return;
             
             const file = files[0];
             if (!file.name.endsWith('.zip')) {
-                alert('Please upload a ZIP file');
+                showAlert('Please upload a ZIP file', 'error');
                 return;
             }
-            
+
+            // Show size warning for large files
+            if (file.size > 100 * 1024 * 1024) { // 100MB
+                sizeWarning.classList.remove('hidden');
+            }
+
             uploadFile(file);
         }
-        
+
         function uploadFile(file) {
             const formData = new FormData();
             formData.append('dataset_zip', file);
-            
-            uploadProgress.style.display = 'block';
+
+            // Show progress
+            uploadProgress.classList.remove('hidden');
             progressBar.style.width = '0%';
+            progressPercentage.textContent = '0%';
             progressText.textContent = 'Uploading...';
-            
+
             const xhr = new XMLHttpRequest();
-            
+
             xhr.upload.addEventListener('progress', function(e) {
                 if (e.lengthComputable) {
                     const percentComplete = (e.loaded / e.total) * 100;
                     progressBar.style.width = percentComplete + '%';
-                    progressText.textContent = `Uploading: ${Math.round(percentComplete)}%`;
+                    progressPercentage.textContent = Math.round(percentComplete) + '%';
+                    progressText.textContent = `Uploading: ${Math.round(e.loaded / (1024 * 1024))}MB / ${Math.round(e.total / (1024 * 1024))}MB`;
                 }
             });
-            
+
             xhr.onreadystatechange = function() {
                 if (xhr.readyState === XMLHttpRequest.DONE) {
+                    sizeWarning.classList.add('hidden');
+                    
                     try {
                         const response = JSON.parse(xhr.responseText);
                         
                         if (response.success) {
                             progressBar.style.width = '100%';
-                            progressText.textContent = 'Upload complete!';
+                            progressPercentage.textContent = '100%';
+                            progressText.textContent = 'Processing complete!';
                             
-                            // Show result
-                            resultDetails.innerHTML = `
-                                <p>${response.message}</p>
-                                <h6>Class Distribution:</h6>
-                                <ul>
-                                    ${Object.entries(response.distribution || {}).map(([key, value]) => 
-                                        `<li><strong>${key}:</strong> ${value} images</li>`
-                                    ).join('')}
-                                </ul>
-                            `;
-                            uploadResult.style.display = 'block';
+                            // Show results
+                            let detailsHTML = `<p class="text-green-700 dark:text-green-400 mb-4">${response.message}</p>`;
                             
+                            if (response.distribution) {
+                                detailsHTML += `
+                                    <div class="mt-4">
+                                        <h4 class="font-semibold text-slate-900 dark:text-white mb-2">Class Distribution:</h4>
+                                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                `;
+                                
+                                Object.entries(response.distribution).forEach(([key, value]) => {
+                                    detailsHTML += `
+                                        <div class="text-center p-3 bg-white/50 dark:bg-slate-900/50 rounded-lg">
+                                            <div class="text-lg font-bold text-blue-600 dark:text-blue-400">${value}</div>
+                                            <div class="text-sm text-slate-600 dark:text-slate-400">${key}</div>
+                                        </div>
+                                    `;
+                                });
+                                
+                                detailsHTML += `</div></div>`;
+                            }
+                            
+                            resultDetails.innerHTML = detailsHTML;
+                            uploadResult.classList.remove('hidden');
+                            uploadArea.classList.add('hidden');
+                            uploadProgress.classList.add('hidden');
+
                             // Store upload folder for training
                             if (response.upload_folder) {
                                 sessionStorage.setItem('upload_folder', response.upload_folder);
                             }
+
+                            showAlert('Dataset uploaded successfully!', 'success');
+
                         } else {
                             throw new Error(response.error || 'Upload failed');
                         }
                     } catch (error) {
                         progressText.textContent = 'Error: ' + error.message;
-                        progressBar.classList.add('bg-danger');
-                        alert('Upload failed: ' + error.message);
+                        progressBar.classList.remove('bg-gradient-to-r', 'from-blue-500', 'to-indigo-500');
+                        progressBar.classList.add('bg-red-500');
+                        showAlert('Upload failed: ' + error.message, 'error');
                     }
                 }
             };
-            
+
             xhr.open('POST', '/upload');
             xhr.send(formData);
+        }
+
+        function showAlert(message, type) {
+            const alertDiv = document.createElement('div');
+            const colors = {
+                success: { bg: 'green', text: 'green' },
+                error: { bg: 'red', text: 'red' }
+            };
+            
+            alertDiv.className = `fixed top-4 right-4 z-50 px-6 py-4 rounded-xl backdrop-blur-lg shadow-xl ring-1 bg-${colors[type].bg}-50 dark:bg-${colors[type].bg}-900/30 ring-${colors[type].bg}-200 dark:ring-${colors[type].bg}-800 text-${colors[type].text}-800 dark:text-${colors[type].text}-300`;
+            
+            alertDiv.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} mr-3 text-xl"></i>
+                    <div>
+                        <div class="font-semibold">${type.charAt(0).toUpperCase() + type.slice(1)}</div>
+                        <div class="text-sm">${message}</div>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" class="ml-6 text-${colors[type].text}-500 hover:text-${colors[type].text}-700">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            
+            document.body.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                if (alertDiv.parentElement) {
+                    alertDiv.remove();
+                }
+            }, 5000);
         }
     </script>
 </body>

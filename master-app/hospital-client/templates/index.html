@@ -1,343 +1,557 @@
-<!-- hospital_client/templates/index.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ECG Federated Learning - Hospital Dashboard</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
-        body { background-color: #f8f9fa; }
-        .card { margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,.1); }
-        .hospital-header { 
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
-            color: white; 
-            padding: 30px 0; 
-            margin-bottom: 30px; 
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
         }
-        .stat-card { text-align: center; padding: 20px; height: 100%; }
-        .stat-icon { font-size: 2.5rem; margin-bottom: 10px; }
-        .progress-container { margin: 20px 0; }
-        .training-progress { display: none; }
-        .academic-badge { background-color: #28a745; color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.8em; }
-        .version-match { color: #28a745; }
-        .version-mismatch { color: #dc3545; }
+        .animate-float { animation: float 6s ease-in-out infinite; }
+        .animation-delay-1000 { animation-delay: 1s; }
+        .animation-delay-2000 { animation-delay: 2s; }
+        .animation-delay-3000 { animation-delay: 3s; }
     </style>
 </head>
-<body>
-    <div class="hospital-header">
-        <div class="container">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <h1><i class="fas fa-hospital"></i> ECG Federated Learning</h1>
-                    <h4>{{ hospital.name }} | ID: {{ hospital.id }}</h4>
-                    <span class="badge bg-{{ 'success' if hospital.status == 'Ready' else 'warning' }}">
-                        {{ hospital.status }}
-                    </span>
-                    <span class="academic-badge ms-2">
-                        <i class="fas fa-graduation-cap"></i> Academic Mode
-                    </span>
+<body class="bg-slate-50 dark:bg-slate-950 min-h-screen">
+    <!-- Background Decoration -->
+    <div class="fixed inset-0 -z-10 bg-[radial-gradient(45rem_45rem_at_50%_50%,_theme(colors.emerald.100/50%),_transparent)] dark:bg-[radial-gradient(45rem_45rem_at_50%_50%,_theme(colors.emerald.950/40%),_theme(colors.slate.950))]" aria-hidden="true"></div>
+
+    <!-- Floating Icons Animation -->
+    <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+        <i class="fas fa-heartbeat absolute top-20 left-10 w-8 h-8 text-slate-300 dark:text-slate-800 animate-float"></i>
+        <i class="fas fa-brain absolute top-40 right-20 w-6 h-6 text-slate-300 dark:text-slate-800 animate-float animation-delay-1000"></i>
+        <i class="fas fa-shield-alt absolute bottom-40 left-20 w-7 h-7 text-slate-300 dark:text-slate-800 animate-float animation-delay-2000"></i>
+        <i class="fas fa-network-wired absolute top-60 right-40 w-5 h-5 text-slate-300 dark:text-slate-800 animate-float animation-delay-3000"></i>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8 py-4">
+            <div class="flex justify-between items-center">
+                <!-- Left: Hospital Info -->
+                <div class="flex items-center space-x-4">
+                    <div class="w-12 h-12 rounded-xl bg-gradient-to-r from-emerald-500 to-green-500 flex items-center justify-center">
+                        <i class="fas fa-hospital-alt text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-900 dark:text-white">
+                            {{ hospital.name }}
+                        </h1>
+                        <div class="flex items-center space-x-2">
+                            <span class="px-2 py-0.5 text-xs rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                ID: {{ hospital.id }}
+                            </span>
+                            <span class="px-2 py-0.5 text-xs rounded-full {{ 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300' if hospital.status == 'Ready' else 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300' }}">
+                                {{ hospital.status }}
+                            </span>
+                            <span class="px-2 py-0.5 text-xs rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300">
+                                <i class="fas fa-graduation-cap mr-1"></i>Academic Mode
+                            </span>
+                        </div>
+                    </div>
                 </div>
-                <div class="text-end text-white">
-                    <p class="mb-0">User: <strong>{{ hospital.username }}</strong></p>
-                    <p class="mb-0">
-                        <a href="/logout" class="text-white text-decoration-none">
-                            <i class="fas fa-sign-out-alt"></i> Logout
+
+                <!-- Right: User & Actions -->
+                <div class="flex items-center space-x-4">
+                    <div class="text-right">
+                        <p class="text-sm font-medium text-slate-700 dark:text-slate-300">
+                            {{ hospital.username }}
+                        </p>
+                        <a href="/logout" class="text-sm text-emerald-600 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors">
+                            <i class="fas fa-sign-out-alt mr-1"></i>Logout
                         </a>
+                    </div>
+                    <button onclick="toggleDarkMode()" class="p-3 bg-white/70 dark:bg-slate-800/70 backdrop-blur-lg rounded-full ring-1 ring-slate-200 dark:ring-slate-700 shadow-lg hover:shadow-xl transition-shadow duration-300">
+                        <i class="fas fa-moon text-slate-700 dark:text-yellow-400"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-6 lg:px-8 py-8">
+        <!-- Academic Corrections Banner -->
+        <div class="bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-900/20 dark:to-green-900/20 rounded-2xl p-6 mb-8 ring-1 ring-emerald-200 dark:ring-emerald-800">
+            <div class="flex items-center mb-4">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-emerald-500 to-green-500 flex items-center justify-center mr-4">
+                    <i class="fas fa-graduation-cap text-white"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-emerald-900 dark:text-emerald-300">
+                    Academic Corrections Applied
+                </h2>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="text-center p-4 bg-white/50 dark:bg-slate-900/50 rounded-xl">
+                    <i class="fas fa-balance-scale text-blue-500 text-2xl mb-2"></i>
+                    <h4 class="font-semibold text-slate-900 dark:text-white mb-1">Local ≠ Global Truth</h4>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">
+                        Hospital accuracy ≠ Global accuracy
+                    </p>
+                </div>
+                
+                <div class="text-center p-4 bg-white/50 dark:bg-slate-900/50 rounded-xl">
+                    <i class="fas fa-snowflake text-cyan-500 text-2xl mb-2"></i>
+                    <h4 class="font-semibold text-slate-900 dark:text-white mb-1">Early Layers Frozen</h4>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">
+                        Prevents catastrophic forgetting
+                    </p>
+                </div>
+                
+                <div class="text-center p-4 bg-white/50 dark:bg-slate-900/50 rounded-xl">
+                    <i class="fas fa-redo text-orange-500 text-2xl mb-2"></i>
+                    <h4 class="font-semibold text-slate-900 dark:text-white mb-1">Optimizer Reset</h4>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">
+                        Fresh start each sync cycle
+                    </p>
+                </div>
+                
+                <div class="text-center p-4 bg-white/50 dark:bg-slate-900/50 rounded-xl">
+                    <i class="fas fa-code-branch text-red-500 text-2xl mb-2"></i>
+                    <h4 class="font-semibold text-slate-900 dark:text-white mb-1">Version Control</h4>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">
+                        Enforce model compatibility
                     </p>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="container">
-        <!-- Academic Corrections Info -->
-        <div class="row mb-4">
-            <div class="col-md-12">
-                <div class="card border-success">
-                    <div class="card-header bg-success text-white">
-                        <h5><i class="fas fa-graduation-cap"></i> Academic Corrections Applied</h5>
+        <!-- Global Model Status -->
+        <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-8 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-xl mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-500 flex items-center justify-center mr-4">
+                        <i class="fas fa-globe text-white text-xl"></i>
                     </div>
-                    <div class="card-body">
-                        <div class="row">
-                            <div class="col-md-3">
-                                <div class="text-center">
-                                    <i class="fas fa-balance-scale text-primary fa-2x mb-2"></i>
-                                    <h6>Local ≠ Global Truth</h6>
-                                    <small class="text-muted">Hospital accuracy ≠ Global accuracy</small>
-                                </div>
-                            </div>
-                            <div class="col-md-3">
-                                <div class="text-center">
-                                    <i class="fas fa-snowflake text-info fa-2x mb-2"></i>
-                                    <h6>Early Layers Frozen</h6>
-                                    <small class="text-muted">Prevents overfitting</small>
-                                </div>
-                            </div>
-                            <div class="col-md-3">
-                                <div class="text-center">
-                                    <i class="fas fa-redo text-warning fa-2x mb-2"></i>
-                                    <h6>Optimizer Reset</h6>
-                                    <small class="text-muted">Fresh start each sync</small>
-                                </div>
-                            </div>
-                            <div class="col-md-3">
-                                <div class="text-center">
-                                    <i class="fas fa-code-branch text-danger fa-2x mb-2"></i>
-                                    <h6>Version Control</h6>
-                                    <small class="text-muted">Enforce compatibility</small>
-                                </div>
-                            </div>
-                        </div>
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-900 dark:text-white">
+                            Global Model Status
+                        </h2>
+                        <p class="text-slate-600 dark:text-slate-400">
+                            Federated learning coordination
+                        </p>
                     </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Global Version -->
+                <div class="text-center p-6 bg-slate-50 dark:bg-slate-800/50 rounded-xl">
+                    <div class="text-sm font-medium text-slate-600 dark:text-slate-400 mb-2">
+                        Global Version
+                    </div>
+                    <div class="text-4xl font-bold text-blue-600 dark:text-blue-400 mb-2">
+                        v{{ model.global_version if model.global_version else '?' }}
+                    </div>
+                    <div class="text-sm text-slate-500 dark:text-slate-400">
+                        Latest from server
+                    </div>
+                </div>
+
+                <!-- Local Version -->
+                <div class="text-center p-6 bg-slate-50 dark:bg-slate-800/50 rounded-xl">
+                    <div class="text-sm font-medium text-slate-600 dark:text-slate-400 mb-2">
+                        Your Version
+                    </div>
+                    <div class="text-4xl font-bold {{ 'text-green-600 dark:text-green-400' if model.version_match else 'text-red-600 dark:text-red-400' }} mb-2">
+                        v{{ model.local_version if model.local_version else '?' }}
+                    </div>
+                    <div class="{{ 'text-green-600 dark:text-green-400' if model.version_match else 'text-red-600 dark:text-red-400' }}">
+                        <i class="fas fa-{{ 'check-circle' if model.version_match else 'exclamation-triangle' }} mr-1"></i>
+                        {{ 'Synced' if model.version_match else 'Outdated' }}
+                    </div>
+                </div>
+
+                <!-- Sync Actions -->
+                <div class="flex flex-col space-y-4 justify-center">
+                    <button onclick="syncWithGlobal()" class="group inline-flex items-center justify-center px-6 py-3 text-base font-semibold text-white bg-emerald-600 rounded-full hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 transition-all duration-300 shadow-lg hover:shadow-xl">
+                        <i class="fas fa-sync-alt mr-2"></i>
+                        Sync with Global
+                    </button>
+                    
+                    <button onclick="discardLocal()" class="group inline-flex items-center justify-center px-6 py-3 text-base font-semibold text-white bg-orange-600 rounded-full hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 transition-all duration-300 shadow-lg hover:shadow-xl">
+                        <i class="fas fa-trash mr-2"></i>
+                        Discard Local
+                    </button>
                 </div>
             </div>
         </div>
 
-        <!-- Global Model Info -->
-        <div class="row mb-4">
-            <div class="col-md-12">
-                <div class="card">
-                    <div class="card-header bg-info text-white">
-                        <h5><i class="fas fa-globe"></i> Global Model Status</h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="row">
-                            <div class="col-md-4">
-                                <div class="text-center">
-                                    <h6>Global Version</h6>
-                                    <h3 id="globalVersion">v{{ model.global_version if model.global_version else '?' }}</h3>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="text-center">
-                                    <h6>Your Version</h6>
-                                    <h3 id="localVersion" class="{{ 'version-match' if model.version_match else 'version-mismatch' }}">
-                                        v{{ model.local_version if model.local_version else '?' }}
-                                    </h3>
-                                    <small class="{{ 'text-success' if model.version_match else 'text-danger' }}">
-                                        {{ '✓ Synced' if model.version_match else '⚠ Outdated' }}
-                                    </small>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="d-grid gap-2">
-                                    <button onclick="syncWithGlobal()" class="btn btn-success">
-                                        <i class="fas fa-sync-alt"></i> Sync with Global
-                                    </button>
-                                    <button onclick="discardLocal()" class="btn btn-warning">
-                                        <i class="fas fa-trash"></i> Discard Local
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+        <!-- Training Progress (Hidden by default) -->
+        <div id="trainingProgressCard" class="hidden bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-8 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-xl mb-8">
+            <div class="flex items-center mb-6">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-yellow-500 to-orange-500 flex items-center justify-center mr-4">
+                    <i class="fas fa-spinner fa-spin text-white"></i>
                 </div>
+                <h2 class="text-2xl font-bold text-slate-900 dark:text-white">
+                    Training in Progress
+                </h2>
             </div>
-        </div>
 
-        <!-- Training Progress -->
-        <div id="trainingProgressCard" class="card mb-4 training-progress">
-            <div class="card-header bg-warning text-white">
-                <h5><i class="fas fa-spinner fa-spin"></i> Training in Progress</h5>
-            </div>
-            <div class="card-body">
-                <div class="progress-container">
-                    <div class="d-flex justify-content-between mb-2">
-                        <span id="progressStatus">Initializing...</span>
-                        <span id="progressPercentage">0%</span>
-                    </div>
-                    <div class="progress" style="height: 25px;">
-                        <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated" 
-                             style="width: 0%"></div>
-                    </div>
-                    <div class="mt-2">
-                        <small id="progressDetails">Epoch: 0/0</small>
-                    </div>
+            <div class="space-y-4">
+                <div class="flex justify-between text-sm font-medium text-slate-700 dark:text-slate-300">
+                    <span id="progressStatus">Initializing...</span>
+                    <span id="progressPercentage">0%</span>
                 </div>
-                <div class="text-center mt-3">
-                    <button onclick="cancelTraining()" class="btn btn-danger btn-sm">
-                        <i class="fas fa-stop-circle"></i> Cancel
+                
+                <div class="h-4 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                    <div id="progressBar" class="h-full rounded-full bg-gradient-to-r from-yellow-500 to-orange-500 transition-all duration-300" style="width: 0%"></div>
+                </div>
+                
+                <div class="text-sm text-slate-600 dark:text-slate-400" id="progressDetails">
+                    Epoch: 0/0
+                </div>
+                
+                <div class="flex justify-center">
+                    <button onclick="cancelTraining()" class="inline-flex items-center px-4 py-2 text-sm font-semibold text-white bg-red-600 rounded-full hover:bg-red-700 transition-all duration-300">
+                        <i class="fas fa-stop-circle mr-2"></i>
+                        Cancel Training
                     </button>
                 </div>
             </div>
         </div>
 
         <!-- Status Cards -->
-        <div class="row mb-4">
-            <div class="col-md-3">
-                <div class="card stat-card">
-                    <div class="stat-icon {{ 'text-success' if model.has_model else 'text-secondary' }}">
-                        <i class="fas fa-brain"></i>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-6 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-emerald-500 to-green-500 flex items-center justify-center">
+                        <i class="fas fa-brain text-white"></i>
                     </div>
-                    <h3>{{ '✓' if model.has_model else '✗' }}</h3>
-                    <p>Model Loaded</p>
-                    <small class="text-muted">Local model status</small>
+                    <span class="text-2xl font-bold {{ 'text-green-600 dark:text-green-400' if model.has_model else 'text-red-600 dark:text-red-400' }}">
+                        {{ '✓' if model.has_model else '✗' }}
+                    </span>
                 </div>
+                <h3 class="font-semibold text-slate-900 dark:text-white mb-1">
+                    Model Loaded
+                </h3>
+                <p class="text-sm text-slate-600 dark:text-slate-400">
+                    Local model status
+                </p>
             </div>
-            <div class="col-md-3">
-                <div class="card stat-card">
-                    <div class="stat-icon text-primary">
-                        <i class="fas fa-layer-group"></i>
+
+            <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-6 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-500 flex items-center justify-center">
+                        <i class="fas fa-layer-group text-white"></i>
                     </div>
-                    <h3 id="frozenLayers">?</h3>
-                    <p>Frozen Layers</p>
-                    <small class="text-muted">Early layers</small>
+                    <span id="frozenLayers" class="text-2xl font-bold text-blue-600 dark:text-blue-400">?</span>
                 </div>
+                <h3 class="font-semibold text-slate-900 dark:text-white mb-1">
+                    Frozen Layers
+                </h3>
+                <p class="text-sm text-slate-600 dark:text-slate-400">
+                    Academic protection
+                </p>
             </div>
-            <div class="col-md-3">
-                <div class="card stat-card">
-                    <div class="stat-icon text-info">
-                        <i class="fas fa-history"></i>
+
+            <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-6 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center">
+                        <i class="fas fa-history text-white"></i>
                     </div>
-                    <h3>{{ '✓' if model.has_history else '✗' }}</h3>
-                    <p>Training History</p>
-                    <small class="text-muted">Previous training</small>
+                    <span class="text-2xl font-bold {{ 'text-purple-600 dark:text-purple-400' if model.has_history else 'text-red-600 dark:text-red-400' }}">
+                        {{ '✓' if model.has_history else '✗' }}
+                    </span>
                 </div>
+                <h3 class="font-semibold text-slate-900 dark:text-white mb-1">
+                    Training History
+                </h3>
+                <p class="text-sm text-slate-600 dark:text-slate-400">
+                    Previous training sessions
+                </p>
             </div>
-            <div class="col-md-3">
-                <div class="card stat-card">
-                    <div class="stat-icon text-warning">
-                        <i class="fas fa-heartbeat"></i>
+
+            <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-6 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-orange-500 to-yellow-500 flex items-center justify-center">
+                        <i class="fas fa-heartbeat text-white"></i>
                     </div>
-                    <h3>{{ classes|length }}</h3>
-                    <p>ECG Classes</p>
-                    <small class="text-muted">Classification types</small>
+                    <span class="text-2xl font-bold text-orange-600 dark:text-orange-400">
+                        {{ classes|length }}
+                    </span>
                 </div>
+                <h3 class="font-semibold text-slate-900 dark:text-white mb-1">
+                    ECG Classes
+                </h3>
+                <p class="text-sm text-slate-600 dark:text-slate-400">
+                    Classification types
+                </p>
             </div>
         </div>
 
         <!-- Action Cards -->
-        <div class="row">
-            <div class="col-md-4">
-                <div class="card h-100">
-                    <div class="card-header bg-primary text-white">
-                        <h5><i class="fas fa-upload"></i> Upload ECG Dataset</h5>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+            <!-- Upload ECG Dataset -->
+            <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-8 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-lg">
+                <div class="flex items-center mb-6">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-r from-blue-500 to-indigo-500 flex items-center justify-center mr-4">
+                        <i class="fas fa-upload text-white text-xl"></i>
                     </div>
-                    <div class="card-body">
-                        <p>Upload your hospital's ECG images organized by class:</p>
-                        <div class="mb-3">
-                            {% for class in classes|batch(2) %}
-                            <div class="row mb-1">
-                                {% for c in class %}
-                                <div class="col-6">
-                                    <span class="badge bg-info">{{ c }}</span>
-                                </div>
-                                {% endfor %}
-                            </div>
-                            {% endfor %}
-                        </div>
-                        <div class="d-grid">
-                            <a href="/upload" class="btn btn-primary">
-                                <i class="fas fa-folder-open"></i> Upload Dataset
-                            </a>
-                        </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-900 dark:text-white">
+                            Upload ECG Dataset
+                        </h3>
+                        <p class="text-slate-600 dark:text-slate-400">
+                            Add your hospital's data
+                        </p>
                     </div>
+                </div>
+                
+                <p class="text-slate-700 dark:text-slate-300 mb-6">
+                    Upload ECG images organized by class for federated training.
+                </p>
+                
+                <div class="mb-6">
+                    <h4 class="font-semibold text-slate-900 dark:text-white mb-3">
+                        Supported Classes:
+                    </h4>
+                    <div class="flex flex-wrap gap-2">
+                        {% for class in classes %}
+                        <span class="px-3 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 rounded-full text-sm">
+                            {{ class }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <a href="/upload" class="group inline-flex items-center justify-center w-full px-6 py-3 text-base font-semibold text-white bg-blue-600 rounded-full hover:bg-blue-700 transition-all duration-300 shadow-lg hover:shadow-xl">
+                    <i class="fas fa-folder-open mr-2"></i>
+                    Upload Dataset
+                </a>
+            </div>
+
+            <!-- Train Local Model -->
+            <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-8 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-lg">
+                <div class="flex items-center mb-6">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-r from-green-500 to-emerald-500 flex items-center justify-center mr-4">
+                        <i class="fas fa-cogs text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-900 dark:text-white">
+                            Train Local Model
+                        </h3>
+                        <p class="text-slate-600 dark:text-slate-400">
+                            With academic corrections
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="space-y-4 mb-6">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                            Training Epochs:
+                        </label>
+                        <input type="number" id="epochs" value="5" min="1" max="20" 
+                               class="w-full px-4 py-2 bg-white/50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all duration-200 text-slate-900 dark:text-white">
+                    </div>
+                    
+                    <div class="flex items-center">
+                        <input type="checkbox" id="uploadWeights" checked
+                               class="w-4 h-4 text-emerald-600 bg-white border-slate-300 rounded focus:ring-emerald-500 dark:bg-slate-700 dark:border-slate-600">
+                        <label for="uploadWeights" class="ml-2 text-sm text-slate-700 dark:text-slate-300">
+                            Upload weights to global server
+                        </label>
+                    </div>
+                </div>
+                
+                <button onclick="startTraining()" class="group inline-flex items-center justify-center w-full px-6 py-3 text-base font-semibold text-white bg-emerald-600 rounded-full hover:bg-emerald-700 transition-all duration-300 shadow-lg hover:shadow-xl">
+                    <i class="fas fa-play mr-2"></i>
+                    Start Training
+                </button>
+                
+                <div class="mt-4 text-sm text-slate-600 dark:text-slate-400">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    Early layers frozen for academic consistency
                 </div>
             </div>
 
-            <div class="col-md-4">
-                <div class="card h-100">
-                    <div class="card-header bg-success text-white">
-                        <h5><i class="fas fa-cogs"></i> Train Local Model</h5>
+            <!-- Test & Validate -->
+            <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-8 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-lg">
+                <div class="flex items-center mb-6">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-r from-yellow-500 to-orange-500 flex items-center justify-center mr-4">
+                        <i class="fas fa-flask text-white text-xl"></i>
                     </div>
-                    <div class="card-body">
-                        <p>Train on your data with academic corrections:</p>
-                        <div class="mb-3">
-                            <label class="form-label">Training Epochs:</label>
-                            <input type="number" id="epochs" class="form-control" value="5" min="1" max="20">
-                        </div>
-                        <div class="mb-3 form-check">
-                            <input type="checkbox" class="form-check-input" id="uploadWeights" checked>
-                            <label class="form-check-label" for="uploadWeights">
-                                Upload to global server
-                            </label>
-                        </div>
-                        <div class="d-grid">
-                            <button onclick="startTraining()" class="btn btn-success">
-                                <i class="fas fa-play"></i> Start Training
-                            </button>
-                        </div>
-                        <div class="mt-3">
-                            <small class="text-muted">
-                                <i class="fas fa-info-circle"></i> Early layers will be frozen during training
-                            </small>
-                        </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-900 dark:text-white">
+                            Test & Validate
+                        </h3>
+                        <p class="text-slate-600 dark:text-slate-400">
+                            Evaluate model performance
+                        </p>
                     </div>
                 </div>
+                
+                <div class="space-y-4 mb-6">
+                    <p class="text-slate-700 dark:text-slate-300">
+                        Test your model's performance and manage training data.
+                    </p>
+                    
+                    <div class="space-y-3">
+                        <a href="/test" class="group inline-flex items-center justify-center w-full px-6 py-3 text-base font-semibold text-white bg-yellow-600 rounded-full hover:bg-yellow-700 transition-all duration-300 shadow-lg hover:shadow-xl">
+                            <i class="fas fa-vial mr-2"></i>
+                            Test Model
+                        </a>
+                        
+                        <button onclick="clearModel()" class="group inline-flex items-center justify-center w-full px-6 py-3 text-base font-semibold text-white bg-red-600 rounded-full hover:bg-red-700 transition-all duration-300 shadow-lg hover:shadow-xl">
+                            <i class="fas fa-trash mr-2"></i>
+                            Clear All Data
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="text-sm text-red-600 dark:text-red-400">
+                    <i class="fas fa-exclamation-triangle mr-1"></i>
+                    Clearing data cannot be undone
+                </div>
+            </div>
+        </div>
+
+        <!-- Advanced Features -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- Gradient Analysis -->
+            <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-8 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-lg">
+                <div class="flex items-center mb-6">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center mr-4">
+                        <i class="fas fa-chart-line text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-900 dark:text-white">
+                            Gradient Analysis
+                        </h3>
+                        <p class="text-slate-600 dark:text-slate-400">
+                            Visualize model gradients
+                        </p>
+                    </div>
+                </div>
+                
+                <p class="text-slate-700 dark:text-slate-300 mb-6">
+                    Analyze gradient flow and detect vanishing/exploding gradients in your local model.
+                </p>
+                
+                <a href="/gradients" class="group inline-flex items-center justify-center w-full px-6 py-3 text-base font-semibold text-white bg-purple-600 rounded-full hover:bg-purple-700 transition-all duration-300 shadow-lg hover:shadow-xl">
+                    <i class="fas fa-chart-bar mr-2"></i>
+                    View Gradient Analysis
+                </a>
             </div>
 
-            <div class="col-md-4">
-                <div class="card h-100">
-                    <div class="card-header bg-warning text-white">
-                        <h5><i class="fas fa-flask"></i> Test & Validate</h5>
+            <!-- Academic Details -->
+            <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-8 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-lg">
+                <div class="flex items-center mb-6">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-r from-indigo-500 to-blue-500 flex items-center justify-center mr-4">
+                        <i class="fas fa-book text-white text-xl"></i>
                     </div>
-                    <div class="card-body">
-                        <p>Test the model and manage your data:</p>
-                        <div class="d-grid gap-2">
-                            <a href="/test" class="btn btn-warning">
-                                <i class="fas fa-vial"></i> Test Model
-                            </a>
-                            <button onclick="clearModel()" class="btn btn-danger">
-                                <i class="fas fa-trash"></i> Clear All Data
-                            </button>
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-900 dark:text-white">
+                            Academic Implementation
+                        </h3>
+                        <p class="text-slate-600 dark:text-slate-400">
+                            Technical details
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="space-y-3">
+                    <div class="flex items-start">
+                        <i class="fas fa-shield-alt text-emerald-500 mt-1 mr-3"></i>
+                        <div>
+                            <h4 class="font-semibold text-slate-900 dark:text-white">Privacy First</h4>
+                            <p class="text-sm text-slate-600 dark:text-slate-400">
+                                No patient data leaves the hospital. Only model weight updates are shared.
+                            </p>
                         </div>
-                        <div class="mt-3">
-                            <small class="text-muted">
-                                <i class="fas fa-exclamation-triangle"></i> Clearing data cannot be undone
-                            </small>
+                    </div>
+                    
+                    <div class="flex items-start">
+                        <i class="fas fa-cogs text-blue-500 mt-1 mr-3"></i>
+                        <div>
+                            <h4 class="font-semibold text-slate-900 dark:text-white">Optimized Workflow</h4>
+                            <p class="text-sm text-slate-600 dark:text-slate-400">
+                                Automatic layer freezing, optimizer reset, and version control.
+                            </p>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Academic Explanation -->
-        <div class="row mt-4">
-            <div class="col-md-12">
-                <div class="card">
-                    <div class="card-header bg-secondary text-white">
-                        <h5><i class="fas fa-book"></i> Academic Implementation Details</h5>
+        <!-- Privacy Notice -->
+        <div class="bg-emerald-50 dark:bg-emerald-900/20 backdrop-blur-lg rounded-2xl p-8 ring-1 ring-emerald-200 dark:ring-emerald-800">
+            <div class="flex items-center mb-4">
+                <i class="fas fa-shield-alt text-emerald-500 text-2xl mr-3"></i>
+                <h3 class="text-xl font-bold text-emerald-900 dark:text-emerald-300">
+                    Privacy & Security Guarantee
+                </h3>
+            </div>
+            
+            <p class="text-emerald-800 dark:text-emerald-400 mb-4">
+                <strong>Important:</strong> This federated learning system ensures complete patient data privacy. 
+                Your hospital's ECG images never leave your premises. Only encrypted model weight updates 
+                (gradients) are shared with the global server.
+            </p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="text-center p-4 bg-white/50 dark:bg-slate-900/50 rounded-xl">
+                    <i class="fas fa-lock text-green-500 text-xl mb-2"></i>
+                    <div class="text-sm font-medium text-slate-900 dark:text-white">
+                        On-Premises Data
                     </div>
-                    <div class="card-body">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <h6>Key Corrections Applied:</h6>
-                                <ul>
-                                    <li><strong>Local Accuracy ≠ Global Truth:</strong> Hospital validation accuracy is not treated as global model accuracy. Global server uses separate test set.</li>
-                                    <li><strong>Early Layers Frozen:</strong> Convolutional base layers are frozen during hospital training to prevent catastrophic forgetting.</li>
-                                    <li><strong>Optimizer State Reset:</strong> Optimizer momentum and state are reset when syncing with global model.</li>
-                                    <li><strong>Version Compatibility:</strong> Hospitals can only upload weights if trained on compatible model versions.</li>
-                                </ul>
-                            </div>
-                            <div class="col-md-6">
-                                <h6>Privacy & Security:</h6>
-                                <div class="alert alert-info">
-                                    <i class="fas fa-shield-alt"></i>
-                                    <strong>Important:</strong> No patient data leaves the hospital. Only model weight updates are shared.
-                                </div>
-                                <h6>Training Workflow:</h6>
-                                <ol>
-                                    <li>Sync with latest global model</li>
-                                    <li>Freeze early layers automatically</li>
-                                    <li>Train on local data only</li>
-                                    <li>Upload weight deltas (not raw data)</li>
-                                    <li>Server aggregates weights from all hospitals</li>
-                                </ol>
-                            </div>
-                        </div>
+                </div>
+                
+                <div class="text-center p-4 bg-white/50 dark:bg-slate-900/50 rounded-xl">
+                    <i class="fas fa-user-shield text-blue-500 text-xl mb-2"></i>
+                    <div class="text-sm font-medium text-slate-900 dark:text-white">
+                        HIPAA Compliant
+                    </div>
+                </div>
+                
+                <div class="text-center p-4 bg-white/50 dark:bg-slate-900/50 rounded-xl">
+                    <i class="fas fa-code text-purple-500 text-xl mb-2"></i>
+                    <div class="text-sm font-medium text-slate-900 dark:text-white">
+                        Encrypted Updates
                     </div>
                 </div>
             </div>
         </div>
-    </div>
+    </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Footer -->
+    <footer class="max-w-7xl mx-auto px-6 lg:px-8 py-6 mt-8 border-t border-slate-200 dark:border-slate-800">
+        <div class="text-center">
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+                <i class="fas fa-heartbeat text-red-500 mr-1"></i>
+                ECG Federated Learning System • Academic Mode • v1.0
+            </p>
+            <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">
+                {{ hospital.name }} • Connected to Global Server
+            </p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Functions (same as before) -->
     <script>
         let progressInterval = null;
         let isTraining = false;
         
+        // Dark mode toggle
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            localStorage.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+        }
+
+        // Check for saved theme
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+
         function updateProgressDisplay() {
             if (!isTraining) return;
             
@@ -351,7 +565,7 @@
                     const progressDetails = document.getElementById('progressDetails');
                     
                     if (progress.status === 'idle' || progress.status === 'completed' || progress.status === 'error') {
-                        progressCard.style.display = 'none';
+                        progressCard.classList.add('hidden');
                         isTraining = false;
                         clearInterval(progressInterval);
                         
@@ -359,10 +573,10 @@
                             showAlert('Training completed with academic corrections!', 'success');
                             setTimeout(() => location.reload(), 2000);
                         } else if (progress.status === 'error') {
-                            showAlert('Training failed: ' + progress.current_operation, 'danger');
+                            showAlert('Training failed: ' + progress.current_operation, 'error');
                         }
                     } else {
-                        progressCard.style.display = 'block';
+                        progressCard.classList.remove('hidden');
                         const percentage = progress.percentage || 0;
                         progressBar.style.width = `${percentage}%`;
                         progressPercentage.textContent = `${percentage.toFixed(1)}%`;
@@ -433,7 +647,7 @@
                     }
                 }
             } catch (error) {
-                showAlert('Training failed: ' + error.message, 'danger');
+                showAlert('Training failed: ' + error.message, 'error');
                 isTraining = false;
                 clearInterval(progressInterval);
             }
@@ -455,7 +669,7 @@
                     throw new Error(result.message || 'Sync failed');
                 }
             } catch (error) {
-                showAlert('Sync failed: ' + error.message, 'danger');
+                showAlert('Sync failed: ' + error.message, 'error');
             }
         }
         
@@ -473,7 +687,7 @@
                     setTimeout(() => location.reload(), 1000);
                 }
             } catch (error) {
-                showAlert('Failed to discard model', 'danger');
+                showAlert('Failed to discard model', 'error');
             }
         }
         
@@ -481,7 +695,7 @@
             if (confirm('Cancel current training?')) {
                 isTraining = false;
                 clearInterval(progressInterval);
-                document.getElementById('trainingProgressCard').style.display = 'none';
+                document.getElementById('trainingProgressCard').classList.add('hidden');
                 showAlert('Training cancelled', 'warning');
             }
         }
@@ -501,15 +715,34 @@
         
         function showAlert(message, type) {
             const alertDiv = document.createElement('div');
-            alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
-            alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+            const colors = {
+                success: { bg: 'green', text: 'green' },
+                error: { bg: 'red', text: 'red' },
+                warning: { bg: 'yellow', text: 'yellow' }
+            };
+            
+            alertDiv.className = `fixed top-4 right-4 z-50 px-6 py-4 rounded-xl backdrop-blur-lg shadow-xl ring-1 bg-${colors[type].bg}-50 dark:bg-${colors[type].bg}-900/30 ring-${colors[type].bg}-200 dark:ring-${colors[type].bg}-800 text-${colors[type].text}-800 dark:text-${colors[type].text}-300`;
+            
             alertDiv.innerHTML = `
-                ${message}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                <div class="flex items-center">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'exclamation-triangle'} mr-3 text-xl"></i>
+                    <div>
+                        <div class="font-semibold">${type.charAt(0).toUpperCase() + type.slice(1)}</div>
+                        <div class="text-sm">${message}</div>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" class="ml-6 text-${colors[type].text}-500 hover:text-${colors[type].text}-700">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
             `;
+            
             document.body.appendChild(alertDiv);
             
-            setTimeout(() => alertDiv.remove(), 5000);
+            setTimeout(() => {
+                if (alertDiv.parentElement) {
+                    alertDiv.remove();
+                }
+            }, 5000);
         }
         
         // Initialize

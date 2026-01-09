@@ -14,9 +14,9 @@
     "username": "james",
     "registered_at": "2026-01-01T18:23:26.161094",
     "active": true,
-    "last_seen": "2026-01-07T10:11:57.113877",
-    "total_updates": 2,
-    "last_accuracy": 0.1616847813129425,
+    "last_seen": "2026-01-09T21:51:01.871836",
+    "total_updates": 4,
+    "last_accuracy": 0.145380437374115,
     "last_model_version": 1
   }
 }

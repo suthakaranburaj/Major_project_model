@@ -1,178 +1,355 @@
-<!-- templates/gradients.html -->
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>View Gradients</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>View Gradients - Hospital Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
-        body {
-            background-color: #f8f9fa;
-            padding-top: 20px;
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
         }
-
-        .gradient-card {
-            margin-bottom: 15px;
-        }
-
-        .gradient-bar {
-            height: 20px;
-            border-radius: 10px;
-        }
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
-        }
-
-        .stat-box {
-            background: white;
-            padding: 15px;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, .1);
-        }
-
-        .layer-info {
-            font-family: monospace;
-            font-size: 0.9rem;
-        }
+        .animate-float { animation: float 6s ease-in-out infinite; }
+        .animation-delay-1000 { animation-delay: 1s; }
+        .animation-delay-2000 { animation-delay: 2s; }
+        .animation-delay-3000 { animation-delay: 3s; }
         
-        .vanishing-gradient {
-            background-color: #dc3545 !important;
-        }
-        
-        .exploding-gradient {
-            background-color: #ffc107 !important;
-        }
-        
-        .stable-gradient {
-            background-color: #28a745 !important;
+        .gradient-bar-gradient {
+            background: linear-gradient(90deg, #ef4444 0%, #f59e0b 50%, #10b981 100%);
         }
     </style>
 </head>
+<body class="bg-slate-50 dark:bg-slate-950 min-h-screen">
+    <!-- Background Decoration -->
+    <div class="fixed inset-0 -z-10 bg-[radial-gradient(45rem_45rem_at_50%_50%,_theme(colors.emerald.100/50%),_transparent)] dark:bg-[radial-gradient(45rem_45rem_at_50%_50%,_theme(colors.emerald.950/40%),_theme(colors.slate.950))]" aria-hidden="true"></div>
 
-<body>
-    <div class="container">
-        <div class="row">
-            <div class="col-md-12">
-                <div class="card">
-                    <div class="card-header bg-info text-white">
-                        <h4><i class="fas fa-chart-bar"></i> Gradient Analysis</h4>
-                        <p class="mb-0">Local Model Parameters and Gradients</p>
+    <!-- Floating Icons Animation -->
+    <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+        <i class="fas fa-chart-line absolute top-20 left-10 w-8 h-8 text-slate-300 dark:text-slate-800 animate-float"></i>
+        <i class="fas fa-network-wired absolute top-40 right-20 w-6 h-6 text-slate-300 dark:text-slate-800 animate-float animation-delay-1000"></i>
+        <i class="fas fa-code absolute bottom-40 left-20 w-7 h-7 text-slate-300 dark:text-slate-800 animate-float animation-delay-2000"></i>
+        <i class="fas fa-project-diagram absolute top-60 right-40 w-5 h-5 text-slate-300 dark:text-slate-800 animate-float animation-delay-3000"></i>
+    </div>
+
+    <!-- Navigation -->
+    <div class="fixed top-4 left-4 right-4 z-50 flex justify-between">
+        <a href="/" class="group inline-flex items-center px-4 py-2 bg-white/70 dark:bg-slate-800/70 backdrop-blur-lg rounded-full ring-1 ring-slate-200 dark:ring-slate-700 shadow-lg hover:shadow-xl transition-all duration-300">
+            <i class="fas fa-arrow-left mr-2 text-slate-700 dark:text-slate-300"></i>
+            <span class="text-slate-700 dark:text-slate-300 font-medium">Back to Dashboard</span>
+        </a>
+        
+        <button onclick="toggleDarkMode()" class="p-3 bg-white/70 dark:bg-slate-800/70 backdrop-blur-lg rounded-full ring-1 ring-slate-200 dark:ring-slate-700 shadow-lg hover:shadow-xl transition-shadow duration-300">
+            <i class="fas fa-moon text-slate-700 dark:text-yellow-400"></i>
+        </button>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-20">
+        <div class="max-w-6xl mx-auto">
+            <!-- Header -->
+            <div class="text-center mb-12">
+                <div class="inline-flex items-center px-4 py-1.5 rounded-full bg-slate-200/50 dark:bg-slate-100/5 ring-1 ring-inset ring-slate-900/10 dark:ring-slate-100/10 mb-6 backdrop-blur-lg">
+                    <i class="fas fa-brain w-4 h-4 text-emerald-500 dark:text-emerald-400 mr-2"></i>
+                    <span class="text-sm font-medium text-slate-800 dark:text-slate-300">
+                        Gradient Analysis
+                    </span>
+                </div>
+                
+                <h1 class="text-4xl sm:text-5xl font-bold tracking-tight text-slate-900 dark:text-white mb-4">
+                    Model Gradient
+                    <span class="block bg-gradient-to-r from-emerald-500 to-green-500 dark:from-emerald-400 dark:to-green-400 bg-clip-text text-transparent">
+                        Analysis Dashboard
+                    </span>
+                </h1>
+                
+                <p class="text-lg text-slate-600 dark:text-slate-400 max-w-3xl mx-auto">
+                    Real-time visualization of local model gradients and parameters
+                </p>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+                <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-6 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-lg">
+                    <div class="flex items-center">
+                        <div class="w-12 h-12 rounded-lg bg-gradient-to-r from-emerald-500 to-green-500 flex items-center justify-center mr-4">
+                            <i class="fas fa-layer-group text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-slate-900 dark:text-white">
+                                {{ gradients.total_layers }}
+                            </div>
+                            <div class="text-sm text-slate-600 dark:text-slate-400">
+                                Total Layers
+                            </div>
+                        </div>
                     </div>
-                    <div class="card-body">
-                        <!-- Summary Statistics -->
-                        <div class="stats-grid mb-4">
-                            <div class="stat-box text-center">
-                                <h6>Total Layers</h6>
-                                <h3>{{ gradients.total_layers }}</h3>
+                </div>
+
+                <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-6 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-lg">
+                    <div class="flex items-center">
+                        <div class="w-12 h-12 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-500 flex items-center justify-center mr-4">
+                            <i class="fas fa-microchip text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-slate-900 dark:text-white">
+                                {{ "{:,}".format(gradients.summary.trainable_params) }}
                             </div>
-                            <div class="stat-box text-center">
-                                <h6>Trainable Parameters</h6>
-                                <h3>{{ "{:,}".format(gradients.summary.trainable_params) }}</h3>
-                            </div>
-                            <div class="stat-box text-center">
-                                <h6>Avg Gradient Mean</h6>
-                                <h3>{{ "%.6f"|format(gradients.summary.average_gradient_mean) }}</h3>
-                            </div>
-                            <div class="stat-box text-center">
-                                <h6>Avg Gradient Std</h6>
-                                <h3>{{ "%.6f"|format(gradients.summary.average_gradient_std) }}</h3>
+                            <div class="text-sm text-slate-600 dark:text-slate-400">
+                                Trainable Parameters
                             </div>
                         </div>
+                    </div>
+                </div>
 
-                        <!-- Gradient Visualization -->
-                        <h5>Gradient Distribution Across Layers</h5>
-                        <div class="mb-4">
-                            <div class="d-flex justify-content-between mb-2">
-                                <small>Negative (Vanishing)</small>
-                                <small>Zero</small>
-                                <small>Positive (Exploding)</small>
+                <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-6 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-lg">
+                    <div class="flex items-center">
+                        <div class="w-12 h-12 rounded-lg bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center mr-4">
+                            <i class="fas fa-chart-bar text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-slate-900 dark:text-white">
+                                {{ "%.6f"|format(gradients.summary.average_gradient_mean) }}
                             </div>
-                            <div class="gradient-bar"
-                                style="background: linear-gradient(90deg, #F44336, #FFC107, #4CAF50);"></div>
-                        </div>
-
-                        <!-- Layer-wise Gradients -->
-                        <h5 class="mt-4">Layer-wise Gradient Statistics</h5>
-                        <div id="gradientsList">
-                            {% for layer in gradients.layers %}
-                            <div class="card gradient-card">
-                                <div class="card-body">
-                                    <h6 class="card-title">{{ layer.layer }}</h6>
-                                    <div class="layer-info mb-2">
-                                        Mean: {{ "%.6f"|format(layer.mean) }} |
-                                        Std: {{ "%.6f"|format(layer.std) }} |
-                                        Min: {{ "%.6f"|format(layer.min) }} |
-                                        Max: {{ "%.6f"|format(layer.max) }}
-                                    </div>
-                                    <!-- Visual indicator -->
-                                    {% set mean_abs = layer.mean|abs %}
-                                    {% set normalized = (mean_abs / 0.1) if mean_abs < 0.1 else 1.0 %}
-                                    <div class="progress" style="height: 10px;">
-                                        {% set mean_abs = layer.mean|abs %}
-{% set normalized = (mean_abs / 0.1) if mean_abs < 0.1 else 1.0 %}
-<div class="progress-bar 
-    {% if mean_abs < 1e-4 %}
-        vanishing-gradient
-    {% elif mean_abs > 0.1 %}
-        exploding-gradient
-    {% else %}
-        stable-gradient
-    {% endif %}"
-    style="width: {{ (normalized * 100)|int }}%">
-</div>
-                                    </div>
-                                    <small class="text-muted">
-                                        {% if mean_abs < 0.001 %} 
-                                            Potential vanishing gradient
-                                        {% elif mean_abs > 0.1 %}
-                                            Potential exploding gradient
-                                        {% else %}
-                                            Stable gradient
-                                        {% endif %}
-                                    </small>
-                                </div>
+                            <div class="text-sm text-slate-600 dark:text-slate-400">
+                                Avg Gradient Mean
                             </div>
-                            {% endfor %}
                         </div>
+                    </div>
+                </div>
 
-                        <!-- Action Buttons -->
-                        <div class="mt-4">
-                            <button class="btn btn-success" onclick="exportGradients()">
-                                <i class="fas fa-download"></i> Export Gradients (JSON)
-                            </button>
-                            <button class="btn btn-warning" onclick="sendGradients()">
-                                <i class="fas fa-share"></i> Send to Global Model
-                            </button>
-                            <a href="/" class="btn btn-secondary">
-                                <i class="fas fa-arrow-left"></i> Back to Dashboard
-                            </a>
+                <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-6 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-lg">
+                    <div class="flex items-center">
+                        <div class="w-12 h-12 rounded-lg bg-gradient-to-r from-orange-500 to-yellow-500 flex items-center justify-center mr-4">
+                            <i class="fas fa-wave-square text-white text-xl"></i>
                         </div>
-
-                        <!-- Information Panel -->
-                        <div class="alert alert-info mt-4">
-                            <h6><i class="fas fa-info-circle"></i> Understanding Gradients:</h6>
-                            <ul class="mb-0">
-                                <li><strong>Mean:</strong> Average gradient value. Near zero is ideal.</li>
-                                <li><strong>Std:</strong> Gradient variability. High values may indicate instability.
-                                </li>
-                                <li><strong>Vanishing Gradients:</strong> Values approaching zero (|mean| &lt; 0.001).</li>
-                                <li><strong>Exploding Gradients:</strong> Large absolute values (|mean| &gt; 0.1).</li>
-                            </ul>
+                        <div>
+                            <div class="text-2xl font-bold text-slate-900 dark:text-white">
+                                {{ "%.6f"|format(gradients.summary.average_gradient_std) }}
+                            </div>
+                            <div class="text-sm text-slate-600 dark:text-slate-400">
+                                Avg Gradient Std
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
+
+            <!-- Gradient Visualization -->
+            <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-8 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-xl mb-12">
+                <div class="flex items-center mb-6">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-emerald-500 to-green-500 flex items-center justify-center mr-4">
+                        <i class="fas fa-chart-line text-white"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-900 dark:text-white">
+                        Gradient Distribution Heatmap
+                    </h2>
+                </div>
+
+                <div class="mb-6">
+                    <div class="flex justify-between text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                        <span class="text-red-500">
+                            <i class="fas fa-arrow-down"></i> Vanishing (Negative)
+                        </span>
+                        <span class="text-yellow-500">
+                            <i class="fas fa-circle"></i> Stable (Near Zero)
+                        </span>
+                        <span class="text-green-500">
+                            <i class="fas fa-arrow-up"></i> Exploding (Positive)
+                        </span>
+                    </div>
+                    <div class="h-6 rounded-lg gradient-bar-gradient"></div>
+                </div>
+
+                <!-- Layer-wise Gradients -->
+                <div class="space-y-4">
+                    {% for layer in gradients.layers %}
+                    <div class="bg-white/50 dark:bg-slate-800/50 rounded-xl p-5 ring-1 ring-slate-900/10 dark:ring-slate-100/10 hover:ring-slate-900/20 dark:hover:ring-slate-100/20 transition-all duration-300">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="font-semibold text-slate-900 dark:text-white">
+                                {{ layer.layer }}
+                            </h3>
+                            {% set mean_abs = layer.mean|abs %}
+                            {% if mean_abs < 1e-4 %}
+                            <span class="px-3 py-1 rounded-full bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 text-xs font-medium">
+                                <i class="fas fa-exclamation-triangle mr-1"></i> Vanishing
+                            </span>
+                            {% elif mean_abs > 0.1 %}
+                            <span class="px-3 py-1 rounded-full bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 text-xs font-medium">
+                                <i class="fas fa-bolt mr-1"></i> Exploding
+                            </span>
+                            {% else %}
+                            <span class="px-3 py-1 rounded-full bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs font-medium">
+                                <i class="fas fa-check-circle mr-1"></i> Stable
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-3">
+                            <div class="text-center">
+                                <div class="text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Mean</div>
+                                <div class="text-lg font-semibold text-slate-900 dark:text-white">
+                                    {{ "%.6f"|format(layer.mean) }}
+                                </div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Std</div>
+                                <div class="text-lg font-semibold text-slate-900 dark:text-white">
+                                    {{ "%.6f"|format(layer.std) }}
+                                </div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Min</div>
+                                <div class="text-lg font-semibold text-slate-900 dark:text-white">
+                                    {{ "%.6f"|format(layer.min) }}
+                                </div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Max</div>
+                                <div class="text-lg font-semibold text-slate-900 dark:text-white">
+                                    {{ "%.6f"|format(layer.max) }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        {% set mean_abs = layer.mean|abs %}
+                        {% set normalized = (mean_abs / 0.1) if mean_abs < 0.1 else 1.0 %}
+                        <div class="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                            <div class="h-full rounded-full 
+                                {% if mean_abs < 1e-4 %}
+                                    bg-gradient-to-r from-red-500 to-red-400
+                                {% elif mean_abs > 0.1 %}
+                                    bg-gradient-to-r from-yellow-500 to-yellow-400
+                                {% else %}
+                                    bg-gradient-to-r from-green-500 to-green-400
+                                {% endif %}"
+                                style="width: {{ (normalized * 100)|int }}%">
+                            </div>
+                        </div>
+                        
+                        <div class="text-sm text-slate-600 dark:text-slate-400 mt-2">
+                            {% if mean_abs < 0.001 %}
+                                <i class="fas fa-info-circle text-red-500 mr-1"></i>
+                                Potential vanishing gradient detected
+                            {% elif mean_abs > 0.1 %}
+                                <i class="fas fa-info-circle text-yellow-500 mr-1"></i>
+                                Potential exploding gradient detected
+                            {% else %}
+                                <i class="fas fa-info-circle text-green-500 mr-1"></i>
+                                Gradient flow appears stable
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-4 justify-center mb-12">
+                <button onclick="exportGradients()" class="group inline-flex items-center justify-center px-6 py-3 text-base font-semibold text-white bg-emerald-600 rounded-full hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 transition-all duration-300 shadow-lg hover:shadow-xl">
+                    <i class="fas fa-download mr-2"></i>
+                    Export Gradients (JSON)
+                </button>
+                
+                <button onclick="sendGradients()" class="group inline-flex items-center justify-center px-6 py-3 text-base font-semibold text-white bg-blue-600 rounded-full hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 transition-all duration-300 shadow-lg hover:shadow-xl">
+                    <i class="fas fa-share mr-2"></i>
+                    Send to Global Model
+                </button>
+            </div>
+
+            <!-- Information Panel -->
+            <div class="bg-emerald-50 dark:bg-emerald-900/20 backdrop-blur-lg rounded-2xl p-8 ring-1 ring-emerald-200 dark:ring-emerald-800 shadow-lg">
+                <div class="flex items-center mb-6">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-r from-emerald-500 to-green-500 flex items-center justify-center mr-4">
+                        <i class="fas fa-info-circle text-white text-xl"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-emerald-900 dark:text-emerald-300">
+                        Understanding Gradients
+                    </h2>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="font-semibold text-emerald-800 dark:text-emerald-400 mb-3">
+                            Key Metrics Explained
+                        </h4>
+                        <ul class="space-y-3">
+                            <li class="flex items-start">
+                                <i class="fas fa-calculator text-emerald-500 mt-1 mr-3"></i>
+                                <div>
+                                    <strong class="text-slate-900 dark:text-white">Mean:</strong>
+                                    <p class="text-slate-600 dark:text-slate-400 text-sm">
+                                        Average gradient value. Near zero indicates stable learning.
+                                    </p>
+                                </div>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-chart-line text-emerald-500 mt-1 mr-3"></i>
+                                <div>
+                                    <strong class="text-slate-900 dark:text-white">Standard Deviation:</strong>
+                                    <p class="text-slate-600 dark:text-slate-400 text-sm">
+                                        Gradient variability. High values may indicate instability.
+                                    </p>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div>
+                        <h4 class="font-semibold text-emerald-800 dark:text-emerald-400 mb-3">
+                            Common Issues
+                        </h4>
+                        <ul class="space-y-3">
+                            <li class="flex items-start">
+                                <i class="fas fa-arrow-down text-red-500 mt-1 mr-3"></i>
+                                <div>
+                                    <strong class="text-red-600 dark:text-red-400">Vanishing Gradients:</strong>
+                                    <p class="text-slate-600 dark:text-slate-400 text-sm">
+                                        |mean| &lt; 0.001 - Gradients approach zero, slowing learning.
+                                    </p>
+                                </div>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-bolt text-yellow-500 mt-1 mr-3"></i>
+                                <div>
+                                    <strong class="text-yellow-600 dark:text-yellow-400">Exploding Gradients:</strong>
+                                    <p class="text-slate-600 dark:text-slate-400 text-sm">
+                                        |mean| &gt; 0.1 - Large values cause unstable updates.
+                                    </p>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="text-center mt-12 pt-8 border-t border-slate-200 dark:border-slate-800">
+                <p class="text-sm text-slate-500 dark:text-slate-400">
+                    <i class="fas fa-shield-alt text-emerald-500 mr-1"></i>
+                    Federated Learning Client • Patient data stays private • Only gradients are shared
+                </p>
+            </div>
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        // Dark mode toggle
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            localStorage.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+        }
+
+        // Check for saved theme
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+
+        // Export gradients
         function exportGradients() {
             fetch('/gradients/json')
                 .then(response => response.json())
@@ -187,27 +364,72 @@
                     a.click();
                     document.body.removeChild(a);
                     URL.revokeObjectURL(url);
+                    
+                    // Show success message
+                    showAlert('Gradients exported successfully!', 'success');
+                })
+                .catch(error => {
+                    showAlert('Export failed: ' + error.message, 'error');
                 });
         }
 
+        // Send gradients
         function sendGradients() {
-            if (confirm('Send gradients to global model? This will contribute to federated learning.')) {
-                // In production, this would make an API call to the global server
-                alert('Gradients sent to global model! (Simulated in local testing)');
-
-                // Visual feedback
+            if (confirm('Send gradients to global model?\n\nThis will contribute to federated learning while keeping patient data private.')) {
                 const sendBtn = event.target;
                 const originalText = sendBtn.innerHTML;
-                sendBtn.innerHTML = '<i class="fas fa-check"></i> Sent Successfully';
-                sendBtn.classList.remove('btn-warning');
-                sendBtn.classList.add('btn-success');
+                
+                // Visual feedback
+                sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Sending...';
+                sendBtn.disabled = true;
 
+                // Simulate API call (replace with actual fetch in production)
                 setTimeout(() => {
-                    sendBtn.innerHTML = originalText;
-                    sendBtn.classList.remove('btn-success');
-                    sendBtn.classList.add('btn-warning');
-                }, 3000);
+                    sendBtn.innerHTML = '<i class="fas fa-check mr-2"></i>Sent Successfully';
+                    sendBtn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+                    sendBtn.classList.add('bg-green-600', 'hover:bg-green-700');
+                    
+                    showAlert('Gradients sent to global model!', 'success');
+
+                    setTimeout(() => {
+                        sendBtn.innerHTML = originalText;
+                        sendBtn.classList.remove('bg-green-600', 'hover:bg-green-700');
+                        sendBtn.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                        sendBtn.disabled = false;
+                    }, 3000);
+                }, 1500);
             }
+        }
+
+        // Show alert
+        function showAlert(message, type) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `fixed top-4 right-4 z-50 px-6 py-4 rounded-xl backdrop-blur-lg shadow-xl ring-1 ${
+                type === 'success' 
+                    ? 'bg-green-50 dark:bg-green-900/30 ring-green-200 dark:ring-green-800 text-green-800 dark:text-green-300'
+                    : 'bg-red-50 dark:bg-red-900/30 ring-red-200 dark:ring-red-800 text-red-800 dark:text-red-300'
+            }`;
+            
+            alertDiv.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} mr-3 text-xl"></i>
+                    <div>
+                        <div class="font-semibold">${type === 'success' ? 'Success' : 'Error'}</div>
+                        <div class="text-sm">${message}</div>
+                    </div>
+                    <button onclick="this.parentElement.remove()" class="ml-6 text-${type === 'success' ? 'green' : 'red'}-500 hover:text-${type === 'success' ? 'green' : 'red'}-700">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            
+            document.body.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                if (alertDiv.parentElement) {
+                    alertDiv.remove();
+                }
+            }, 5000);
         }
     </script>
 </body>

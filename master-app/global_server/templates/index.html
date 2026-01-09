@@ -1,140 +1,279 @@
-<!-- global_server/templates/index.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ECG Federated Learning - Global Server</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
-        body { background-color: #f8f9fa; }
-        .server-header { 
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
-            color: white; 
-            padding: 30px 0; 
-            margin-bottom: 30px; 
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
         }
-        .stat-card { 
-            text-align: center; 
-            padding: 20px; 
-            background: white; 
-            border-radius: 8px; 
-            box-shadow: 0 2px 4px rgba(0,0,0,.1); 
-            height: 100%;
+        .animate-float { animation: float 6s ease-in-out infinite; }
+        .animation-delay-1000 { animation-delay: 1s; }
+        .animation-delay-2000 { animation-delay: 2s; }
+        .animation-delay-3000 { animation-delay: 3s; }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
         }
-        .stat-icon { font-size: 2.5rem; margin-bottom: 10px; }
-        .hospital-card { margin-bottom: 15px; }
-        .progress { height: 20px; }
-        .user-info { color: white; }
-        .accuracy-chart { max-height: 300px; }
     </style>
 </head>
-<body>
-    <div class="server-header">
-        <div class="container">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <h1><i class="fas fa-globe"></i> ECG Federated Learning - Global Server</h1>
-                    <h4>Central Model Aggregation Hub</h4>
-                    <span class="badge bg-success">Online</span>
+<body class="bg-slate-50 dark:bg-slate-950 min-h-screen">
+    <!-- Background Decoration -->
+    <div class="fixed inset-0 -z-10 bg-[radial-gradient(45rem_45rem_at_50%_50%,_theme(colors.blue.100/50%),_transparent)] dark:bg-[radial-gradient(45rem_45rem_at_50%_50%,_theme(colors.blue.950/40%),_theme(colors.slate.950))]" aria-hidden="true"></div>
+
+    <!-- Floating Icons Animation -->
+    <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+        <i class="fas fa-globe absolute top-20 left-10 w-8 h-8 text-slate-300 dark:text-slate-800 animate-float"></i>
+        <i class="fas fa-network-wired absolute top-40 right-20 w-6 h-6 text-slate-300 dark:text-slate-800 animate-float animation-delay-1000"></i>
+        <i class="fas fa-brain absolute bottom-40 left-20 w-7 h-7 text-slate-300 dark:text-slate-800 animate-float animation-delay-2000"></i>
+        <i class="fas fa-chart-line absolute top-60 right-40 w-5 h-5 text-slate-300 dark:text-slate-800 animate-float animation-delay-3000"></i>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg border-b border-slate-200 dark:border-slate-800 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8 py-4">
+            <div class="flex justify-between items-center">
+                <!-- Left: Server Info -->
+                <div class="flex items-center space-x-4">
+                    <div class="w-12 h-12 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-500 flex items-center justify-center">
+                        <i class="fas fa-globe text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-900 dark:text-white">
+                            Global Server Control Center
+                        </h1>
+                        <div class="flex items-center space-x-2">
+                            <span class="px-2 py-0.5 text-xs rounded-full bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300">
+                                <i class="fas fa-circle mr-1"></i>Online
+                            </span>
+                            <span class="px-2 py-0.5 text-xs rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300">
+                                v{{ stats.model_version }}
+                            </span>
+                        </div>
+                    </div>
                 </div>
-                <div class="user-info text-end">
-                    <p class="mb-0">Logged in as: <strong>{{ username }}</strong></p>
-                    <p class="mb-0">
-                        <a href="/logout" class="text-white text-decoration-none">
-                            <i class="fas fa-sign-out-alt"></i> Logout
-                        </a> | 
-                        <a href="/test_global_model" class="text-white text-decoration-none">
-                            <i class="fas fa-flask"></i> Test Model
-                        </a>
-                    </p>
+
+                <!-- Right: User & Actions -->
+                <div class="flex items-center space-x-4">
+                    <div class="text-right">
+                        <p class="text-sm font-medium text-slate-700 dark:text-slate-300">
+                            {{ username }}
+                        </p>
+                        <div class="flex items-center space-x-3">
+                            <a href="/logout" class="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors">
+                                <i class="fas fa-sign-out-alt mr-1"></i>Logout
+                            </a>
+                            <a href="/test_global_model" class="text-sm text-emerald-600 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors">
+                                <i class="fas fa-flask mr-1"></i>Test Model
+                            </a>
+                        </div>
+                    </div>
+                    <button onclick="toggleDarkMode()" class="p-3 bg-white/70 dark:bg-slate-800/70 backdrop-blur-lg rounded-full ring-1 ring-slate-200 dark:ring-slate-700 shadow-lg hover:shadow-xl transition-shadow duration-300">
+                        <i class="fas fa-moon text-slate-700 dark:text-yellow-400"></i>
+                    </button>
                 </div>
             </div>
         </div>
-    </div>
+    </header>
 
-    <div class="container">
-        <!-- Stats Cards -->
-        <div class="row mb-4">
-            <div class="col-md-3">
-                <div class="stat-card">
-                    <div class="stat-icon text-primary">
-                        <i class="fas fa-brain"></i>
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-6 lg:px-8 py-8">
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- Model Version -->
+            <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-6 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-r from-blue-500 to-indigo-500 flex items-center justify-center">
+                        <i class="fas fa-brain text-white text-xl"></i>
                     </div>
-                    <h2>v{{ stats.model_version }}</h2>
-                    <p>Model Version</p>
-                    <small class="text-muted">Accuracy: {{ (stats.model_accuracy * 100)|round(2) }}%</small>
+                    <div class="text-right">
+                        <div class="text-3xl font-bold text-slate-900 dark:text-white">
+                            v{{ stats.model_version }}
+                        </div>
+                        <div class="text-sm text-slate-600 dark:text-slate-400">
+                            Model Version
+                        </div>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <span class="text-lg font-semibold text-emerald-600 dark:text-emerald-400">
+                        {{ (stats.model_accuracy * 100)|round(2) }}%
+                    </span>
+                    <span class="text-sm text-slate-600 dark:text-slate-400 ml-2">
+                        Accuracy
+                    </span>
                 </div>
             </div>
-            <div class="col-md-3">
-                <div class="stat-card">
-                    <div class="stat-icon text-success">
-                        <i class="fas fa-hospital"></i>
+
+            <!-- Hospitals -->
+            <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-6 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-r from-emerald-500 to-green-500 flex items-center justify-center">
+                        <i class="fas fa-hospital text-white text-xl"></i>
                     </div>
-                    <h2>{{ stats.total_hospitals }}</h2>
-                    <p>Total Hospitals</p>
-                    <small class="text-muted">{{ stats.active_hospitals }} Active</small>
+                    <div class="text-right">
+                        <div class="text-3xl font-bold text-slate-900 dark:text-white">
+                            {{ stats.total_hospitals }}
+                        </div>
+                        <div class="text-sm text-slate-600 dark:text-slate-400">
+                            Total Hospitals
+                        </div>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <span class="text-lg font-semibold text-blue-600 dark:text-blue-400">
+                        {{ stats.active_hospitals }}
+                    </span>
+                    <span class="text-sm text-slate-600 dark:text-slate-400 ml-2">
+                        Active
+                    </span>
                 </div>
             </div>
-            <div class="col-md-3">
-                <div class="stat-card">
-                    <div class="stat-icon text-warning">
-                        <i class="fas fa-sync-alt"></i>
+
+            <!-- Pending Updates -->
+            <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-6 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-r from-yellow-500 to-orange-500 flex items-center justify-center">
+                        <i class="fas fa-sync-alt text-white text-xl"></i>
                     </div>
-                    <h2>{{ stats.total_updates }}</h2>
-                    <p>Pending Updates</p>
-                    <small class="text-muted">Ready for aggregation</small>
+                    <div class="text-right">
+                        <div class="text-3xl font-bold text-slate-900 dark:text-white">
+                            {{ stats.total_updates }}
+                        </div>
+                        <div class="text-sm text-slate-600 dark:text-slate-400">
+                            Pending Updates
+                        </div>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <span class="text-sm text-slate-600 dark:text-slate-400">
+                        Ready for aggregation
+                    </span>
                 </div>
             </div>
-            <div class="col-md-3">
-                <div class="stat-card">
-                    <div class="stat-icon text-info">
-                        <i class="fas fa-history"></i>
+
+            <!-- Aggregations -->
+            <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-6 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center">
+                        <i class="fas fa-history text-white text-xl"></i>
                     </div>
-                    <h2>{{ model_history|length }}</h2>
-                    <p>Aggregations</p>
-                    <small class="text-muted">Last: {{ stats.last_aggregation[:10] }}</small>
+                    <div class="text-right">
+                        <div class="text-3xl font-bold text-slate-900 dark:text-white">
+                            {{ model_history|length }}
+                        </div>
+                        <div class="text-sm text-slate-600 dark:text-slate-400">
+                            Aggregations
+                        </div>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <span class="text-sm text-slate-600 dark:text-slate-400">
+                        Last: {{ stats.last_aggregation[:10] if stats.last_aggregation else 'Never' }}
+                    </span>
                 </div>
             </div>
         </div>
 
         <!-- Accuracy Chart -->
-        <div class="card mb-4">
-            <div class="card-header bg-success text-white">
-                <h5><i class="fas fa-chart-line"></i> Model Accuracy Over Versions</h5>
-            </div>
-            <div class="card-body">
-                <div class="accuracy-chart">
-                    <canvas id="accuracyChart"></canvas>
+        <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-8 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-xl mb-8">
+            <div class="flex items-center mb-6">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-emerald-500 to-green-500 flex items-center justify-center mr-4">
+                    <i class="fas fa-chart-line text-white"></i>
                 </div>
+                <h2 class="text-2xl font-bold text-slate-900 dark:text-white">
+                    Model Accuracy Evolution
+                </h2>
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="accuracyChart"></canvas>
             </div>
         </div>
 
         {% if username == 'admin' %}
         <!-- Admin Panel -->
-        <div class="card mb-4">
-            <div class="card-header bg-danger text-white">
-                <h5><i class="fas fa-user-shield"></i> Admin Panel - Client Management</h5>
+        <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-8 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-xl mb-8">
+            <div class="flex items-center mb-6">
+                <div class="w-12 h-12 rounded-lg bg-gradient-to-r from-red-500 to-pink-500 flex items-center justify-center mr-4">
+                    <i class="fas fa-user-shield text-white text-xl"></i>
+                </div>
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900 dark:text-white">
+                        Admin Panel - Client Management
+                    </h2>
+                    <p class="text-slate-600 dark:text-slate-400">
+                        Manage hospital client accounts
+                    </p>
+                </div>
             </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6">
-                        <h6>Add New Hospital Client</h6>
-                        <div class="mb-3">
-                            <input type="text" id="clientUsername" class="form-control mb-2" placeholder="Username">
-                            <input type="password" id="clientPassword" class="form-control mb-2" placeholder="Password">
-                            <input type="text" id="clientName" class="form-control mb-2" placeholder="Hospital Name">
-                            <button class="btn btn-primary w-100" onclick="addClient()">
-                                <i class="fas fa-plus"></i> Add Client
-                            </button>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Add New Client -->
+                <div class="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-6 ring-1 ring-slate-200 dark:ring-slate-700">
+                    <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-4">
+                        Add New Hospital Client
+                    </h3>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                                Username
+                            </label>
+                            <input type="text" id="clientUsername" 
+                                   class="w-full px-4 py-3 bg-white/50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all duration-200 text-slate-900 dark:text-white"
+                                   placeholder="Enter username">
                         </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                                Password
+                            </label>
+                            <input type="password" id="clientPassword" 
+                                   class="w-full px-4 py-3 bg-white/50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all duration-200 text-slate-900 dark:text-white"
+                                   placeholder="Enter password">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                                Hospital Name
+                            </label>
+                            <input type="text" id="clientName" 
+                                   class="w-full px-4 py-3 bg-white/50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all duration-200 text-slate-900 dark:text-white"
+                                   placeholder="Enter hospital name">
+                        </div>
+                        
+                        <button onclick="addClient()" 
+                                class="group w-full px-6 py-3 text-base font-semibold text-white bg-blue-600 rounded-full hover:bg-blue-700 transition-all duration-300 shadow-lg hover:shadow-xl">
+                            <i class="fas fa-plus mr-2"></i>
+                            Add Client
+                        </button>
                     </div>
-                    <div class="col-md-6">
-                        <h6>Existing Clients (Max: 5)</h6>
-                        <div class="list-group" id="clientList">
-                            <!-- Clients will be loaded here -->
+                </div>
+
+                <!-- Existing Clients -->
+                <div class="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-6 ring-1 ring-slate-200 dark:ring-slate-700">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-slate-900 dark:text-white">
+                            Existing Clients (Max: 5)
+                        </h3>
+                        <span class="text-sm text-slate-600 dark:text-slate-400">
+                            {{ hospitals|length }} registered
+                        </span>
+                    </div>
+                    
+                    <div id="clientList" class="space-y-3">
+                        <!-- Clients will be loaded here -->
+                        <div class="text-center py-8">
+                            <i class="fas fa-spinner fa-spin text-slate-400 text-2xl mb-2"></i>
+                            <p class="text-slate-600 dark:text-slate-400">Loading clients...</p>
                         </div>
                     </div>
                 </div>
@@ -142,140 +281,272 @@
         </div>
         {% endif %}
 
-        <!-- Control Panel -->
-        <div class="card mb-4">
-            <div class="card-header bg-primary text-white">
-                <h5><i class="fas fa-cogs"></i> Server Controls</h5>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-3">
-                        <button class="btn btn-success w-100 mb-2" onclick="triggerAggregation()">
-                            <i class="fas fa-arrows-alt-h"></i> Aggregate Now
-                        </button>
-                        <small class="text-muted">Manually trigger weight aggregation</small>
-                    </div>
-                    <div class="col-md-3">
-                        <button class="btn btn-info w-100 mb-2" onclick="refreshStatus()">
-                            <i class="fas fa-redo"></i> Refresh Status
-                        </button>
-                        <small class="text-muted">Update all information</small>
-                    </div>
-                    <div class="col-md-3">
-                        <button class="btn btn-warning w-100 mb-2" onclick="getModelInfo()">
-                            <i class="fas fa-info-circle"></i> Model Details
-                        </button>
-                        <small class="text-muted">View model specifications</small>
-                    </div>
-                    <div class="col-md-3">
-                        <a href="/test_global_model" class="btn btn-secondary w-100 mb-2">
-                            <i class="fas fa-flask"></i> Test Model
-                        </a>
-                        <small class="text-muted">Test global model with images</small>
-                    </div>
+        <!-- Server Controls -->
+        <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-8 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-xl mb-8">
+            <div class="flex items-center mb-6">
+                <div class="w-12 h-12 rounded-lg bg-gradient-to-r from-blue-500 to-indigo-500 flex items-center justify-center mr-4">
+                    <i class="fas fa-cogs text-white text-xl"></i>
                 </div>
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900 dark:text-white">
+                        Server Controls
+                    </h2>
+                    <p class="text-slate-600 dark:text-slate-400">
+                        Manage federated learning operations
+                    </p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Aggregate Now -->
+                <button onclick="triggerAggregation()" 
+                        class="group p-6 bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-900/20 dark:to-green-900/20 rounded-xl ring-1 ring-emerald-200 dark:ring-emerald-800 hover:ring-emerald-300 dark:hover:ring-emerald-700 transition-all duration-300 text-left">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-emerald-500 to-green-500 flex items-center justify-center mb-4">
+                        <i class="fas fa-arrows-alt-h text-white"></i>
+                    </div>
+                    <h4 class="font-semibold text-emerald-900 dark:text-emerald-300 mb-2">
+                        Aggregate Now
+                    </h4>
+                    <p class="text-sm text-emerald-700 dark:text-emerald-400">
+                        Manually trigger weight aggregation
+                    </p>
+                </button>
+
+                <!-- Refresh Status -->
+                <button onclick="refreshStatus()" 
+                        class="group p-6 bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-900/20 dark:to-cyan-900/20 rounded-xl ring-1 ring-blue-200 dark:ring-blue-800 hover:ring-blue-300 dark:hover:ring-blue-700 transition-all duration-300 text-left">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-500 flex items-center justify-center mb-4">
+                        <i class="fas fa-redo text-white"></i>
+                    </div>
+                    <h4 class="font-semibold text-blue-900 dark:text-blue-300 mb-2">
+                        Refresh Status
+                    </h4>
+                    <p class="text-sm text-blue-700 dark:text-blue-400">
+                        Update all server information
+                    </p>
+                </button>
+
+                <!-- Model Details -->
+                <button onclick="getModelInfo()" 
+                        class="group p-6 bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-xl ring-1 ring-purple-200 dark:ring-purple-800 hover:ring-purple-300 dark:hover:ring-purple-700 transition-all duration-300 text-left">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center mb-4">
+                        <i class="fas fa-info-circle text-white"></i>
+                    </div>
+                    <h4 class="font-semibold text-purple-900 dark:text-purple-300 mb-2">
+                        Model Details
+                    </h4>
+                    <p class="text-sm text-purple-700 dark:text-purple-400">
+                        View model specifications
+                    </p>
+                </button>
+
+                <!-- Test Model -->
+                <a href="/test_global_model" 
+                   class="group p-6 bg-gradient-to-r from-yellow-50 to-orange-50 dark:from-yellow-900/20 dark:to-orange-900/20 rounded-xl ring-1 ring-yellow-200 dark:ring-yellow-800 hover:ring-yellow-300 dark:hover:ring-yellow-700 transition-all duration-300 text-left">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-yellow-500 to-orange-500 flex items-center justify-center mb-4">
+                        <i class="fas fa-flask text-white"></i>
+                    </div>
+                    <h4 class="font-semibold text-yellow-900 dark:text-yellow-300 mb-2">
+                        Test Model
+                    </h4>
+                    <p class="text-sm text-yellow-700 dark:text-yellow-400">
+                        Test global model with images
+                    </p>
+                </a>
             </div>
         </div>
 
         <!-- Registered Hospitals -->
-        <div class="card mb-4">
-            <div class="card-header bg-success text-white">
-                <h5><i class="fas fa-hospital-alt"></i> Registered Hospitals ({{ hospitals|length }})</h5>
+        <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-8 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-xl mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-r from-emerald-500 to-green-500 flex items-center justify-center mr-4">
+                        <i class="fas fa-hospital-alt text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-900 dark:text-white">
+                            Registered Hospitals
+                        </h2>
+                        <p class="text-slate-600 dark:text-slate-400">
+                            {{ hospitals|length }} connected clients
+                        </p>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
-                {% if hospitals %}
-                <div class="row">
-                    {% for hospital_id, hospital in hospitals.items() %}
-                    <div class="col-md-6">
-                        <div class="card hospital-card">
-                            <div class="card-body">
-                                <div class="d-flex justify-content-between align-items-start">
-                                    <div>
-                                        <h6 class="card-title">
-                                            <i class="fas fa-hospital me-2"></i>{{ hospital.name }}
-                                        </h6>
-                                        <p class="card-text mb-1">
-                                            <small>ID: {{ hospital_id }}</small><br>
-                                            <small>Username: {{ hospital.username }}</small><br>
-                                            <small>Last seen: {{ hospital.last_seen[:19] if hospital.last_seen else 'Never' }}</small><br>
-                                            <small>Total updates: {{ hospital.total_updates }}</small>
-                                        </p>
-                                        {% if hospital.last_accuracy %}
-                                        <small class="text-success">
-                                            Last accuracy: {{ (hospital.last_accuracy * 100)|round(2) }}%
-                                        </small>
-                                        {% endif %}
-                                    </div>
-                                    <div>
-                                        <span class="badge bg-{{ 'success' if hospital.active else 'secondary' }}">
-                                            {{ 'Active' if hospital.active else 'Inactive' }}
-                                        </span>
-                                    </div>
-                                </div>
-                                <div class="mt-2">
-                                    <small class="text-muted">
-                                        Pending updates: {{ hospital_weights[hospital_id]|length if hospital_id in hospital_weights else 0 }}
-                                    </small>
-                                </div>
+
+            {% if hospitals %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {% for hospital_id, hospital in hospitals.items() %}
+                <div class="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-6 ring-1 ring-slate-200 dark:ring-slate-700 hover:ring-slate-300 dark:hover:ring-slate-600 transition-all duration-300">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-500 flex items-center justify-center mr-3">
+                                <i class="fas fa-hospital text-white"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-semibold text-slate-900 dark:text-white">
+                                    {{ hospital.name }}
+                                </h3>
+                                <p class="text-sm text-slate-600 dark:text-slate-400">
+                                    ID: {{ hospital_id }}
+                                </p>
                             </div>
                         </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-medium {{ 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' if hospital.active else 'bg-slate-100 text-slate-800 dark:bg-slate-900/30 dark:text-slate-300' }}">
+                            {{ 'Active' if hospital.active else 'Inactive' }}
+                        </span>
                     </div>
-                    {% endfor %}
+
+                    <div class="space-y-3">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-slate-600 dark:text-slate-400">Username:</span>
+                            <span class="font-medium text-slate-900 dark:text-white">{{ hospital.username }}</span>
+                        </div>
+                        
+                        <div class="flex justify-between text-sm">
+                            <span class="text-slate-600 dark:text-slate-400">Last seen:</span>
+                            <span class="font-medium text-slate-900 dark:text-white">
+                                {{ hospital.last_seen[:19] if hospital.last_seen else 'Never' }}
+                            </span>
+                        </div>
+                        
+                        <div class="flex justify-between text-sm">
+                            <span class="text-slate-600 dark:text-slate-400">Total updates:</span>
+                            <span class="font-medium text-slate-900 dark:text-white">{{ hospital.total_updates }}</span>
+                        </div>
+                        
+                        {% if hospital.last_accuracy %}
+                        <div class="flex justify-between text-sm">
+                            <span class="text-slate-600 dark:text-slate-400">Last accuracy:</span>
+                            <span class="font-semibold text-emerald-600 dark:text-emerald-400">
+                                {{ (hospital.last_accuracy * 100)|round(2) }}%
+                            </span>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="flex justify-between text-sm">
+                            <span class="text-slate-600 dark:text-slate-400">Pending updates:</span>
+                            <span class="font-medium text-blue-600 dark:text-blue-400">
+                                {{ hospital_weights[hospital_id]|length if hospital_id in hospital_weights else 0 }}
+                            </span>
+                        </div>
+                    </div>
                 </div>
-                {% else %}
-                <p class="text-muted text-center">No hospitals registered yet</p>
-                {% endif %}
+                {% endfor %}
             </div>
+            {% else %}
+            <div class="text-center py-12">
+                <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-r from-slate-400 to-slate-500 flex items-center justify-center">
+                    <i class="fas fa-hospital text-white text-2xl"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-2">
+                    No Hospitals Registered
+                </h3>
+                <p class="text-slate-600 dark:text-slate-400">
+                    Add hospital clients to begin federated learning
+                </p>
+            </div>
+            {% endif %}
         </div>
 
-        <!-- Recent Activity -->
-        <div class="card mb-4">
-            <div class="card-header bg-info text-white">
-                <h5><i class="fas fa-history"></i> Recent Aggregations</h5>
-            </div>
-            <div class="card-body">
-                {% if model_history[-5:] %}
-                <div class="table-responsive">
-                    <table class="table table-hover">
-                        <thead>
-                            <tr>
-                                <th>Version</th>
-                                <th>Date</th>
-                                <th>Hospitals</th>
-                                <th>Samples</th>
-                                <th>Accuracy</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for agg in model_history[-5:][::-1] %}
-                            <tr>
-                                <td><strong>v{{ agg.model_version }}</strong></td>
-                                <td>{{ agg.timestamp[:16] }}</td>
-                                <td>{{ agg.num_hospitals }}</td>
-                                <td>{{ agg.total_samples }}</td>
-                                <td>
-                                    <span class="badge bg-{{ 'success' if agg.accuracy > 0.8 else 'warning' if agg.accuracy > 0.6 else 'danger' }}">
-                                        {{ (agg.accuracy * 100)|round(2) }}%
-                                    </span>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+        <!-- Recent Aggregations -->
+        <div class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg rounded-2xl p-8 ring-1 ring-slate-900/10 dark:ring-slate-100/10 shadow-xl">
+            <div class="flex items-center mb-6">
+                <div class="w-12 h-12 rounded-lg bg-gradient-to-r from-indigo-500 to-purple-500 flex items-center justify-center mr-4">
+                    <i class="fas fa-history text-white text-xl"></i>
                 </div>
-                {% else %}
-                <p class="text-muted text-center">No aggregations yet</p>
-                {% endif %}
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900 dark:text-white">
+                        Recent Aggregations
+                    </h2>
+                    <p class="text-slate-600 dark:text-slate-400">
+                        {{ model_history|length }} total aggregations
+                    </p>
+                </div>
             </div>
-        </div>
-    </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+            {% if model_history[-5:] %}
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="text-left text-sm font-medium text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                            <th class="pb-3 px-4">Version</th>
+                            <th class="pb-3 px-4">Date</th>
+                            <th class="pb-3 px-4">Hospitals</th>
+                            <th class="pb-3 px-4">Samples</th>
+                            <th class="pb-3 px-4">Accuracy</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                        {% for agg in model_history[-5:][::-1] %}
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                            <td class="py-4 px-4">
+                                <div class="font-semibold text-slate-900 dark:text-white">
+                                    v{{ agg.model_version }}
+                                </div>
+                            </td>
+                            <td class="py-4 px-4 text-slate-600 dark:text-slate-300">
+                                {{ agg.timestamp[:16] }}
+                            </td>
+                            <td class="py-4 px-4">
+                                <span class="px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 rounded-full text-sm">
+                                    {{ agg.num_hospitals }}
+                                </span>
+                            </td>
+                            <td class="py-4 px-4 text-slate-600 dark:text-slate-300">
+                                {{ agg.total_samples }}
+                            </td>
+                            <td class="py-4 px-4">
+                                <span class="px-3 py-1 rounded-full text-sm font-medium 
+                                    {% if agg.accuracy > 0.8 %}
+                                        bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300
+                                    {% elif agg.accuracy > 0.6 %}
+                                        bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300
+                                    {% else %}
+                                        bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300
+                                    {% endif %}">
+                                    {{ (agg.accuracy * 100)|round(2) }}%
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-12">
+                <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-r from-slate-400 to-slate-500 flex items-center justify-center">
+                    <i class="fas fa-archive text-white text-2xl"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-2">
+                    No Aggregations Yet
+                </h3>
+                <p class="text-slate-600 dark:text-slate-400">
+                    Trigger aggregation to begin federated learning
+                </p>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-7xl mx-auto px-6 lg:px-8 py-6 mt-8 border-t border-slate-200 dark:border-slate-800">
+        <div class="text-center">
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+                <i class="fas fa-heartbeat text-red-500 mr-1"></i>
+                ECG Federated Learning Global Server • Central Aggregation Hub • v1.0
+            </p>
+            <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">
+                {{ username }} • {{ stats.total_hospitals }} hospitals • {{ stats.total_updates }} pending updates
+            </p>
+        </div>
+    </footer>
+
     <script>
         // Initialize accuracy chart
         const accuracyCtx = document.getElementById('accuracyChart').getContext('2d');
         
-        // Prepare data safely - corrected approach
+        // Prepare data safely
         let accuracyData = [];
         try {
             accuracyData = {{ accuracy_history|tojson }};
@@ -293,11 +564,16 @@
                 datasets: [{
                     label: 'Model Accuracy',
                     data: accuracies,
-                    borderColor: '#28a745',
-                    backgroundColor: 'rgba(40, 167, 69, 0.1)',
-                    borderWidth: 2,
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    borderWidth: 3,
                     fill: true,
-                    tension: 0.4
+                    tension: 0.4,
+                    pointBackgroundColor: '#10b981',
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 2,
+                    pointRadius: 6,
+                    pointHoverRadius: 8
                 }]
             },
             options: {
@@ -307,15 +583,38 @@
                     y: {
                         beginAtZero: true,
                         max: 1,
+                        grid: {
+                            color: 'rgba(148, 163, 184, 0.1)'
+                        },
                         ticks: {
+                            color: '#64748b',
                             callback: function(value) {
                                 return (value * 100) + '%';
                             }
                         }
+                    },
+                    x: {
+                        grid: {
+                            color: 'rgba(148, 163, 184, 0.1)'
+                        },
+                        ticks: {
+                            color: '#64748b'
+                        }
                     }
                 },
                 plugins: {
+                    legend: {
+                        labels: {
+                            color: '#64748b',
+                            font: {
+                                size: 14
+                            }
+                        }
+                    },
                     tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                        titleColor: '#f1f5f9',
+                        bodyColor: '#cbd5e1',
                         callbacks: {
                             label: function(context) {
                                 return 'Accuracy: ' + (context.parsed.y * 100).toFixed(2) + '%';
@@ -326,88 +625,141 @@
             }
         });
 
-        // Admin functions - corrected approach
-        {% if username == 'admin' %}
-        function loadClients() {
-            fetch('/admin/list_clients')
-                .then(response => response.json())
-                .then(data => {
-                    const clientList = document.getElementById('clientList');
-                    clientList.innerHTML = '';
-                    
-                    if (data.total === 0) {
-                        clientList.innerHTML = '<p class="text-muted">No clients added yet</p>';
-                        return;
-                    }
-                    
-                    data.clients.forEach(client => {
-                        const clientItem = document.createElement('div');
-                        clientItem.className = 'list-group-item d-flex justify-content-between align-items-center';
-                        clientItem.innerHTML = `
-                            <div>
-                                <strong>${client.username}</strong><br>
-                                <small>${client.hospital_name}</small>
-                            </div>
-                            <button class="btn btn-sm btn-danger" onclick="deleteClient('${client.username}')">
-                                <i class="fas fa-trash"></i>
-                            </button>
-                        `;
-                        clientList.appendChild(clientItem);
-                    });
-                });
+        // Dark mode toggle
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            localStorage.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+            
+            // Update chart colors for dark mode
+            if (document.documentElement.classList.contains('dark')) {
+                accuracyChart.options.scales.x.grid.color = 'rgba(71, 85, 105, 0.1)';
+                accuracyChart.options.scales.y.grid.color = 'rgba(71, 85, 105, 0.1)';
+                accuracyChart.options.scales.x.ticks.color = '#94a3b8';
+                accuracyChart.options.scales.y.ticks.color = '#94a3b8';
+            } else {
+                accuracyChart.options.scales.x.grid.color = 'rgba(148, 163, 184, 0.1)';
+                accuracyChart.options.scales.y.grid.color = 'rgba(148, 163, 184, 0.1)';
+                accuracyChart.options.scales.x.ticks.color = '#64748b';
+                accuracyChart.options.scales.y.ticks.color = '#64748b';
+            }
+            accuracyChart.update();
         }
 
-        function addClient() {
-            const username = document.getElementById('clientUsername').value;
-            const password = document.getElementById('clientPassword').value;
-            const hospitalName = document.getElementById('clientName').value;
+        // Check for saved theme
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+
+        {% if username == 'admin' %}
+        // Admin functions
+        async function loadClients() {
+            try {
+                const response = await fetch('/admin/list_clients');
+                const data = await response.json();
+                
+                const clientList = document.getElementById('clientList');
+                clientList.innerHTML = '';
+                
+                if (data.total === 0) {
+                    clientList.innerHTML = `
+                        <div class="text-center py-8">
+                            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-r from-slate-400 to-slate-500 flex items-center justify-center">
+                                <i class="fas fa-users text-white text-xl"></i>
+                            </div>
+                            <p class="text-slate-600 dark:text-slate-400">No clients added yet</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                data.clients.forEach(client => {
+                    const clientItem = document.createElement('div');
+                    clientItem.className = 'flex justify-between items-center p-4 bg-white/50 dark:bg-slate-800/50 rounded-lg ring-1 ring-slate-200 dark:ring-slate-700';
+                    clientItem.innerHTML = `
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-cyan-500 flex items-center justify-center mr-3">
+                                <i class="fas fa-user-md text-white"></i>
+                            </div>
+                            <div>
+                                <div class="font-medium text-slate-900 dark:text-white">${client.username}</div>
+                                <div class="text-sm text-slate-600 dark:text-slate-400">${client.hospital_name}</div>
+                            </div>
+                        </div>
+                        <button onclick="deleteClient('${client.username}')" 
+                                class="p-2 text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 transition-colors">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    `;
+                    clientList.appendChild(clientItem);
+                });
+            } catch (error) {
+                console.error('Error loading clients:', error);
+            }
+        }
+
+        async function addClient() {
+            const username = document.getElementById('clientUsername').value.trim();
+            const password = document.getElementById('clientPassword').value.trim();
+            const hospitalName = document.getElementById('clientName').value.trim() || username;
             
             if (!username || !password) {
-                alert('Username and password are required');
+                showAlert('Username and password are required', 'error');
                 return;
             }
             
-            fetch('/admin/add_client', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    username: username,
-                    password: password,
-                    hospital_name: hospitalName || username
-                })
-            })
-            .then(response => response.json())
-            .then(data => {
+            try {
+                const response = await fetch('/admin/add_client', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: username,
+                        password: password,
+                        hospital_name: hospitalName
+                    })
+                });
+                
+                const data = await response.json();
+                
                 if (data.success) {
-                    alert(data.message);
+                    showAlert(data.message, 'success');
                     document.getElementById('clientUsername').value = '';
                     document.getElementById('clientPassword').value = '';
                     document.getElementById('clientName').value = '';
-                    loadClients();
-                    location.reload(); // Refresh to show new hospital
+                    await loadClients();
+                    setTimeout(() => location.reload(), 1500);
                 } else {
-                    alert('Error: ' + data.error);
+                    showAlert('Error: ' + data.error, 'error');
                 }
-            });
+            } catch (error) {
+                showAlert('Failed to add client: ' + error.message, 'error');
+            }
         }
 
-        function deleteClient(username) {
-            if (confirm(`Are you sure you want to delete client ${username}?`)) {
-                fetch('/admin/delete_client', {
+        async function deleteClient(username) {
+            if (!confirm(`Are you sure you want to delete client "${username}"? This action cannot be undone.`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/admin/delete_client', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ username: username })
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        alert(data.message);
-                        loadClients();
-                        location.reload();
-                    } else {
-                        alert('Error: ' + data.error);
-                    }
                 });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert(data.message, 'success');
+                    await loadClients();
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    showAlert('Error: ' + data.error, 'error');
+                }
+            } catch (error) {
+                showAlert('Failed to delete client: ' + error.message, 'error');
             }
         }
         
@@ -416,49 +768,97 @@
         {% endif %}
 
         // Server control functions
-        function triggerAggregation() {
-            if (confirm('Trigger federated aggregation now?')) {
-                fetch('/aggregate', { method: 'POST' })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success) {
-                            alert(data.message);
-                            setTimeout(() => location.reload(), 1000);
-                        } else {
-                            alert('Error: ' + data.message);
-                        }
-                    })
-                    .catch(error => {
-                        alert('Error triggering aggregation: ' + error);
-                    });
+        async function triggerAggregation() {
+            if (!confirm('Trigger federated aggregation now?\n\nThis will aggregate all pending updates from hospitals.')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/aggregate', { method: 'POST' });
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert(data.message, 'success');
+                    setTimeout(() => location.reload(), 2000);
+                } else {
+                    showAlert('Error: ' + data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('Error triggering aggregation: ' + error, 'error');
             }
         }
 
-        function refreshStatus() {
-            fetch('/hospital_stats')
-                .then(response => response.json())
-                .then(data => {
-                    let message = `Current Status:\n`;
-                    message += `Total Hospitals: ${data.total_hospitals}\n`;
-                    message += `Active Hospitals: ${data.active_hospitals}\n`;
-                    message += `Pending Updates: ${data.hospitals.reduce((sum, h) => sum + h.pending_updates, 0)}`;
-                    
-                    alert(message);
-                });
+        async function refreshStatus() {
+            try {
+                const response = await fetch('/hospital_stats');
+                const data = await response.json();
+                
+                let message = `📊 Current Server Status:\n\n`;
+                message += `🏥 Total Hospitals: ${data.total_hospitals}\n`;
+                message += `✅ Active Hospitals: ${data.active_hospitals}\n`;
+                message += `🔄 Pending Updates: ${data.hospitals.reduce((sum, h) => sum + h.pending_updates, 0)}\n`;
+                message += `📈 Model Version: v${data.current_version}`;
+                
+                showAlert(message, 'info');
+            } catch (error) {
+                showAlert('Failed to refresh status: ' + error, 'error');
+            }
         }
 
-        function getModelInfo() {
-            fetch('/model_performance')
-                .then(response => response.json())
-                .then(data => {
-                    let message = `Global Model Performance:\n`;
-                    message += `Current Version: v${data.current_version}\n`;
-                    message += `Total Aggregations: ${data.total_aggregations}\n`;
-                    message += `Average Accuracy: ${(data.performance_metrics.avg_accuracy * 100).toFixed(2)}%\n`;
-                    message += `Best Accuracy: ${(data.performance_metrics.best_accuracy * 100).toFixed(2)}%`;
-                    
-                    alert(message);
-                });
+        async function getModelInfo() {
+            try {
+                const response = await fetch('/model_performance');
+                const data = await response.json();
+                
+                let message = `🧠 Global Model Performance:\n\n`;
+                message += `📊 Current Version: v${data.current_version}\n`;
+                message += `🔄 Total Aggregations: ${data.total_aggregations}\n`;
+                message += `📈 Average Accuracy: ${(data.performance_metrics.avg_accuracy * 100).toFixed(2)}%\n`;
+                message += `🏆 Best Accuracy: ${(data.performance_metrics.best_accuracy * 100).toFixed(2)}%\n`;
+                message += `👨‍⚕️ Contributing Hospitals: ${data.performance_metrics.num_hospitals || 0}`;
+                
+                showAlert(message, 'info');
+            } catch (error) {
+                showAlert('Failed to get model info: ' + error, 'error');
+            }
+        }
+
+        function showAlert(message, type) {
+            const alertDiv = document.createElement('div');
+            const colors = {
+                success: { bg: 'emerald', text: 'emerald' },
+                error: { bg: 'red', text: 'red' },
+                info: { bg: 'blue', text: 'blue' }
+            };
+            
+            const icons = {
+                success: 'check-circle',
+                error: 'exclamation-circle',
+                info: 'info-circle'
+            };
+            
+            alertDiv.className = `fixed top-4 right-4 z-50 px-6 py-4 rounded-xl backdrop-blur-lg shadow-xl ring-1 bg-${colors[type].bg}-50 dark:bg-${colors[type].bg}-900/30 ring-${colors[type].bg}-200 dark:ring-${colors[type].bg}-800 text-${colors[type].text}-800 dark:text-${colors[type].text}-300 max-w-md`;
+            
+            alertDiv.innerHTML = `
+                <div class="flex items-start">
+                    <i class="fas fa-${icons[type]} mt-0.5 mr-3 text-xl"></i>
+                    <div class="flex-1">
+                        <div class="font-semibold">${type.charAt(0).toUpperCase() + type.slice(1)}</div>
+                        <div class="text-sm whitespace-pre-line mt-1">${message}</div>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" class="ml-4 text-${colors[type].text}-500 hover:text-${colors[type].text}-700">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            
+            document.body.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                if (alertDiv.parentElement) {
+                    alertDiv.remove();
+                }
+            }, type === 'success' ? 3000 : 5000);
         }
 
         // Auto-refresh every 30 seconds
