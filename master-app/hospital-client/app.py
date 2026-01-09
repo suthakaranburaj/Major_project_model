@@ -25,6 +25,9 @@ import time
 
 app = Flask(__name__)
 app.secret_key = secrets.token_hex(32)
+app.config['SESSION_COOKIE_NAME'] = 'hospital_client_session'  # UNIQUE name
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024 * 1024  # 5GB max
 app.config['UPLOAD_FOLDER'] = 'uploads'
 app.config['ALLOWED_EXTENSIONS'] = {'png', 'jpg', 'jpeg', 'bmp', 'tiff', 'zip'}
