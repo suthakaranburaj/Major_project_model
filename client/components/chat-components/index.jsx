@@ -286,7 +286,7 @@ const handleSendMessage = async () => {
 
     const aiMessage = {
       _id: Date.now() + "-ai",
-      message: searchRes.data.data.aiMessage.message || "",
+      message: searchRes || "",
       isUser: false,
       createdAt: new Date(),
     };

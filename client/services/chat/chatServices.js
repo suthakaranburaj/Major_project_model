@@ -50,8 +50,8 @@ export const sendMessage = async (sectionId, payload = {}) => {
     text,
     image,
   });
-  if (resp.data && resp.data.reply) {
-    return { data: { data: { aiMessage: { message: resp.data.reply } } } };
+  if (resp.data) {
+    return resp.data;
   }
   return resp;
 };
