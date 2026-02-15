@@ -6,6 +6,7 @@ from app.api.controllers.sessions_controller import sessions_controller
 from app.api.controllers.messages_controller import messages_controller
 from app.db.mongodb import mongodb
 from bson import ObjectId
+import logging
 
 router = APIRouter(prefix="/api/v1/sessions", tags=["Sessions"])
 logger = logging.getLogger(__name__)

@@ -6,14 +6,14 @@ import tempfile
 import os
 from fastapi import HTTPException
 from app.db.mongodb import mongodb
-from app.api.controllers import ollama_controller
+from app.core import globals                       # <-- import the module, not the value
 from app.api.controllers.predict_controller import predict
 from app.ml.predict import load_model
 import logging
 
 logger = logging.getLogger(__name__)
 
-# Load the ML model once when the module is imported
+# Load the ECG ML model once when the module is imported
 try:
     ML_MODEL = load_model()
     logger.info("ML model loaded successfully")
@@ -46,7 +46,6 @@ class MessagesController:
             
             try:
                 # Use the predict_controller's logic
-                # First, let's use the direct ML model approach if available
                 if ML_MODEL:
                     from app.ml.predict import predict_ecg
                     predicted_class, confidence = predict_ecg(temp_image_path, ML_MODEL)
@@ -130,9 +129,36 @@ class MessagesController:
 
         user_msg_id = await mongodb.create_message(user_message)
 
-        # Call LLM with the updated content
-        messages = [{"role": "user", "content": content}]
-        assistant_text = await ollama_controller.handle_chat(messages)
+        # ---------- Generate assistant reply using local Mistral LLM ----------
+        assistant_text = ""
+        if content.strip():   # only call LLM if there is content
+            # Access the current llm_model from the global module
+            llm = globals.llm_model
+            if llm is not None:
+                try:
+                    # Format prompt for Mistral Instruct
+                    prompt = (
+                        "<s>[INST] You are a helpful medical assistant. "
+                        "Answer the following question accurately and concisely. "
+                        "If you are unsure, say you don't know.\n\n"
+                        f"Question: {content} [/INST]"
+                    )
+
+                    response = llm(
+                        prompt,
+                        max_tokens=512,
+                        temperature=0.3,
+                        stop=["</s>", "[INST]"],
+                        echo=False,
+                    )
+                    assistant_text = response["choices"][0]["text"].strip()
+                    logger.debug(f"LLM reply: {assistant_text[:100]}...")
+                except Exception as e:
+                    logger.error(f"Error generating LLM response: {e}", exc_info=True)
+                    assistant_text = "I'm sorry, I encountered an error while processing your request."
+            else:
+                assistant_text = "The medical assistant model is currently unavailable."
+        # ----------------------------------------------------------------------
 
         # Create assistant message
         assistant_msg = {

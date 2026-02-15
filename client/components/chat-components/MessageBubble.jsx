@@ -15,12 +15,11 @@ export default function MessageBubble({ chat, formatTime }) {
 
   // Function to get message text based on the structure
   const getMessageText = () => {
-    console.log(chat, "test");
     if (typeof chat === "string") {
       return chat;
     } else {
-      // For AI responses, check different possible fields
-      // if (chat.reply) return chat.reply;
+      // For AI responses, prioritize reply field, then message field
+      if (chat.reply) return chat.reply;
       if (chat.message) return chat.message;
       return "No response available";
     }
