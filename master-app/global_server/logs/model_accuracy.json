@@ -2,8 +2,8 @@
   {
     "version": 2,
     "true_accuracy": null,
-    "weighted_hospital_accuracy": 0.15285325795412064,
-    "timestamp": "2026-01-07T10:21:28.160102",
+    "weighted_hospital_accuracy": 0.14198369532823563,
+    "timestamp": "2026-02-14T13:02:00.887727",
     "num_hospitals": 2,
     "total_samples": 7426,
     "test_results": null
