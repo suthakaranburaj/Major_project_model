@@ -219,86 +219,86 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
     }
   };
 
-const handleSendMessage = async () => {
-  if ((!message.trim() && selectedFiles.length === 0) || isLoading) return;
+  const handleSendMessage = async () => {
+    if ((!message.trim() && selectedFiles.length === 0) || isLoading) return;
 
-  let sectionToUse = currentSection;
+    let sectionToUse = currentSection;
 
-  if (!currentSection) {
-    try {
-      const title = message.substring(0, 30) || "Files upload";
-      const newSection = await createSection();
-      sectionToUse = newSection.data;
-      setCurrentSection(sectionToUse);
-      setSections((prev) => [sectionToUse, ...prev]);
-    } catch (error) {
-      console.error("Error creating section:", error);
-      return;
-    }
-  }
-
-  const messageToSend = message;
-  const userMessage = {
-    _id: Date.now() + "-user",
-    message: messageToSend,
-    isUser: true,
-    createdAt: new Date(),
-    files: selectedFiles,
-  };
-
-  setChats((prev) => [...prev, userMessage]);
-  setMessage("");
-  setIsLoading(true);
-
-  try {
-    let imageBase64 = null;
-
-    // Convert the first image file to base64
-    if (selectedFiles.length > 0) {
-      const file = selectedFiles[0];
-
-      // Check if it's an image file
-      if (file.type.startsWith("image/")) {
-        imageBase64 = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => {
-            // Get base64 string
-            const base64 = reader.result;
-            resolve(base64);
-          };
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-      } else {
-        // If it's not an image, show error
-        showToast("Only image files are supported for direct upload");
-        setIsLoading(false);
+    if (!currentSection) {
+      try {
+        const title = message.substring(0, 30) || "Files upload";
+        const newSection = await createSection();
+        sectionToUse = newSection.data;
+        setCurrentSection(sectionToUse);
+        setSections((prev) => [sectionToUse, ...prev]);
+      } catch (error) {
+        console.error("Error creating section:", error);
         return;
       }
     }
 
-    const searchRes = await sendMessage(currentSection._id, {
-      text: messageToSend,
-      image: imageBase64, // Pass base64 string
-    });
-
-    console.log("API Response:", searchRes);
-
-    const aiMessage = {
-      _id: Date.now() + "-ai",
-      message: searchRes.data.data.aiMessage.message || "",
-      isUser: false,
+    const messageToSend = message;
+    const userMessage = {
+      _id: Date.now() + "-user",
+      message: messageToSend,
+      isUser: true,
       createdAt: new Date(),
+      files: selectedFiles,
     };
-    setChats((prev) => [...prev, aiMessage]);
-  } catch (error) {
-    console.error("Error sending message:", error);
-    showToast("Failed to send message");
-  } finally {
-    setIsLoading(false);
-    setSelectedFiles([]); // Clear selected files after sending
-  }
-};
+
+    setChats((prev) => [...prev, userMessage]);
+    setMessage("");
+    setIsLoading(true);
+
+    try {
+      let imageBase64 = null;
+
+      // Convert the first image file to base64
+      if (selectedFiles.length > 0) {
+        const file = selectedFiles[0];
+
+        // Check if it's an image file
+        if (file.type.startsWith("image/")) {
+          imageBase64 = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              // Get base64 string
+              const base64 = reader.result;
+              resolve(base64);
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+        } else {
+          // If it's not an image, show error
+          showToast("Only image files are supported for direct upload");
+          setIsLoading(false);
+          return;
+        }
+      }
+
+      const searchRes = await sendMessage(currentSection._id, {
+        text: messageToSend,
+        image: imageBase64, // Pass base64 string
+      });
+
+      console.log("API Response:", searchRes);
+
+      const aiMessage = {
+        _id: Date.now() + "-ai",
+        message: searchRes || "",
+        isUser: false,
+        createdAt: new Date(),
+      };
+      setChats((prev) => [...prev, aiMessage]);
+    } catch (error) {
+      console.error("Error sending message:", error);
+      showToast("Failed to send message");
+    } finally {
+      setIsLoading(false);
+      setSelectedFiles([]); // Clear selected files after sending
+    }
+  };
 
   const handleKeyDown = (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -318,13 +318,13 @@ const handleSendMessage = async () => {
     try {
       setSections((prev) =>
         prev.map((s) =>
-          s._id === editingSection ? { ...s, title: editTitle } : s
-        )
+          s._id === editingSection ? { ...s, title: editTitle } : s,
+        ),
       );
       setCurrentSection((prev) =>
         prev && prev._id === editingSection
           ? { ...prev, title: editTitle }
-          : prev
+          : prev,
       );
     } catch (error) {
       console.error("Error updating title:", error);

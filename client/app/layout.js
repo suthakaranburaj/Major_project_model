@@ -11,7 +11,7 @@ import { GoogleOAuthProvider } from "@react-oauth/google";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata = {
-  title: "ASHA सखी AI",
+  title: "FL",
   description:
     "Connect your Google Drive and unlock powerful AI search across all your documents",
 };
