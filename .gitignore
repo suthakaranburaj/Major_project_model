@@ -56,3 +56,4 @@ Thumbs.db
 *.ipynb_checkpoints
 /mode_data
 /BackUp
+/master-app/hospital-client/uploads
