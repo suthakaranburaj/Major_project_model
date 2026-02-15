@@ -4,9 +4,9 @@
     "username": "kamlesh",
     "registered_at": "2026-01-01T18:22:04.277697",
     "active": true,
-    "last_seen": "2026-01-07T10:20:16.497581",
-    "total_updates": 1,
-    "last_accuracy": 0.14402173459529877,
+    "last_seen": "2026-02-14T13:00:34.207200",
+    "total_updates": 3,
+    "last_accuracy": 0.14130434393882751,
     "last_model_version": 1
   },
   "HOSP_002": {
@@ -14,9 +14,9 @@
     "username": "james",
     "registered_at": "2026-01-01T18:23:26.161094",
     "active": true,
-    "last_seen": "2026-01-07T10:11:57.113877",
-    "total_updates": 2,
-    "last_accuracy": 0.1616847813129425,
-    "last_model_version": 1
+    "last_seen": "2026-02-14T13:37:21.973522",
+    "total_updates": 7,
+    "last_accuracy": 0.14266304671764374,
+    "last_model_version": 2
   }
 }
