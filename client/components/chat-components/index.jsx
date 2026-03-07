@@ -12,10 +12,10 @@ import {
   createSection,
   getSections,
   getSection,
+  sendMessage,
 } from "@/services/chat/chatServices";
 import { CreateChat } from "@/services/python_server/pythonServer";
 import { data } from "autoprefixer";
-import { sendMessage } from "@/services/chat/chatServices";
 import { useToast } from "@/components/ui/ToastProvider";
 
 // FastAPI base URL and helpers
@@ -220,30 +220,10 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
   };
 
   const handleSendMessage = async () => {
-    // showToast("This feature is not for public use!");
-    // return;
     if ((!message.trim() && selectedFiles.length === 0) || isLoading) return;
 
     let sectionToUse = currentSection;
-    let uploadedFiles = [];
 
-    // Upload files to FastAPI if any
-    // if (selectedFiles.length > 0) {
-    //   try {
-    //     uploadedFiles = await Promise.all(
-    //       selectedFiles.map(async (file) => {
-    //         const res = await message_python(file);
-    //         console.log(res, "user");
-    //         return res; // contains file_id, filename, status, details
-    //       })
-    //     );
-    //   } catch (error) {
-    //     console.error("Error uploading files:", error);
-    //     return;
-    //   }
-    // }
-
-    // Create new local section if none exists
     if (!currentSection) {
       try {
         const title = message.substring(0, 30) || "Files upload";
@@ -263,30 +243,60 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
       message: messageToSend,
       isUser: true,
       createdAt: new Date(),
-      files: uploadedFiles,
+      files: selectedFiles,
     };
 
     setChats((prev) => [...prev, userMessage]);
     setMessage("");
-    setSelectedFiles([]);
     setIsLoading(true);
 
     try {
+      let imageBase64 = null;
+
+      // Convert the first image file to base64
+      if (selectedFiles.length > 0) {
+        const file = selectedFiles[0];
+
+        // Check if it's an image file
+        if (file.type.startsWith("image/")) {
+          imageBase64 = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              // Get base64 string
+              const base64 = reader.result;
+              resolve(base64);
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+        } else {
+          // If it's not an image, show error
+          showToast("Only image files are supported for direct upload");
+          setIsLoading(false);
+          return;
+        }
+      }
+
       const searchRes = await sendMessage(currentSection._id, {
-        message: userMessage.message,
+        text: messageToSend,
+        image: imageBase64, // Pass base64 string
       });
-      // console.log(searchRes,"rrrrr")
+
+      console.log("API Response:", searchRes);
+
       const aiMessage = {
         _id: Date.now() + "-ai",
-        message: searchRes.data.data.aiMessage.message || "",
+        message: searchRes || "",
         isUser: false,
         createdAt: new Date(),
       };
       setChats((prev) => [...prev, aiMessage]);
     } catch (error) {
       console.error("Error sending message:", error);
+      showToast("Failed to send message");
     } finally {
       setIsLoading(false);
+      setSelectedFiles([]); // Clear selected files after sending
     }
   };
 
@@ -308,13 +318,13 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
     try {
       setSections((prev) =>
         prev.map((s) =>
-          s._id === editingSection ? { ...s, title: editTitle } : s
-        )
+          s._id === editingSection ? { ...s, title: editTitle } : s,
+        ),
       );
       setCurrentSection((prev) =>
         prev && prev._id === editingSection
           ? { ...prev, title: editTitle }
-          : prev
+          : prev,
       );
     } catch (error) {
       console.error("Error updating title:", error);

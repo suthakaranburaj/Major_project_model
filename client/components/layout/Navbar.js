@@ -98,7 +98,11 @@ export function Navbar() {
     ...(isAuthenticated
       ? [
           { href: "/chat", label: t("Navbar.chat") },
-          { href: "/upload-data", label: t("Navbar.uploadData") },
+          {
+            href: "http://localhost:5000",
+            label: t("Navbar.uploadData"),
+            newTab: true,
+          },
         ]
       : []),
   ];
@@ -164,7 +168,7 @@ export function Navbar() {
                   : "text-slate-600 dark:text-slate-300 hover:bg-slate-900/5 dark:hover:bg-slate-100/5 hover:text-slate-900 dark:hover:text-slate-100"
               }`,
             },
-            link.label
+            link.label,
           )
         : // For regular links, use Next.js Link
           React.createElement(
@@ -178,8 +182,8 @@ export function Navbar() {
                   : "text-slate-600 dark:text-slate-300 hover:bg-slate-900/5 dark:hover:bg-slate-100/5 hover:text-slate-900 dark:hover:text-slate-100"
               }`,
             },
-            link.label
-          )
+            link.label,
+          ),
     );
 
   const createMobileNavLinks = () =>
@@ -200,7 +204,7 @@ export function Navbar() {
               }`,
               onClick: () => setIsMobileMenuOpen(false),
             },
-            link.label
+            link.label,
           )
         : // For regular mobile links
           React.createElement(
@@ -215,8 +219,8 @@ export function Navbar() {
               }`,
               onClick: () => setIsMobileMenuOpen(false),
             },
-            link.label
-          )
+            link.label,
+          ),
     );
 
   const handleLogout = () => {
@@ -266,7 +270,7 @@ export function Navbar() {
                 className:
                   "w-9 h-9 bg-gradient-to-br from-blue-600 to-green-600 rounded-lg flex items-center justify-center shadow-md group-hover:scale-105 transition-transform duration-300",
               },
-              React.createElement(Heart, { className: "w-5 h-5 text-white" })
+              React.createElement(Heart, { className: "w-5 h-5 text-white" }),
             ),
             React.createElement(
               "span",
@@ -274,15 +278,15 @@ export function Navbar() {
                 className:
                   "text-xl font-semibold tracking-tight text-slate-900 dark:text-white",
               },
-              t("Navbar.ashaSakhi")
-            )
-          )
+              t("Navbar.ashaSakhi"),
+            ),
+          ),
         ),
         // Desktop Navigation
         React.createElement(
           "div",
           { className: "hidden md:flex items-center space-x-2" },
-          ...createDesktopNavLinks()
+          ...createDesktopNavLinks(),
         ),
         // Right side - Auth & Theme
         React.createElement(
@@ -316,13 +320,13 @@ export function Navbar() {
                           className:
                             "w-8 h-8 flex items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-green-600 text-white font-medium text-sm ring-2 ring-white dark:ring-slate-900 group-hover:ring-slate-200 dark:group-hover:ring-slate-700 transition-all",
                         },
-                        getUserInitial()
+                        getUserInitial(),
                       ),
                       React.createElement(ChevronDown, {
                         className: `w-4 h-4 text-slate-500 dark:text-slate-400 transition-transform duration-200 ${
                           isProfileDropdownOpen ? "rotate-180" : ""
                         }`,
-                      })
+                      }),
                     ),
                     // Dropdown Menu
                     React.createElement(
@@ -352,7 +356,7 @@ export function Navbar() {
                                 className:
                                   "text-sm font-medium text-slate-900 dark:text-slate-100 truncate",
                               },
-                              user?.name || "User"
+                              user?.name || "User",
                             ),
                             React.createElement(
                               "p",
@@ -360,8 +364,8 @@ export function Navbar() {
                                 className:
                                   "text-xs text-slate-500 dark:text-slate-400 truncate",
                               },
-                              user?.email || ""
-                            )
+                              user?.email || "",
+                            ),
                           ),
                           // Profile Link
                           React.createElement(
@@ -376,7 +380,7 @@ export function Navbar() {
                               className:
                                 "w-4 h-4 mr-3 text-slate-500 dark:text-slate-400",
                             }),
-                            t("Navbar.profile")
+                            t("Navbar.profile"),
                           ),
                           // Logout Button
                           React.createElement(
@@ -389,10 +393,10 @@ export function Navbar() {
                             React.createElement(LogOut, {
                               className: "w-4 h-4 mr-3",
                             }),
-                            t("Navbar.logout")
-                          )
-                        )
-                    )
+                            t("Navbar.logout"),
+                          ),
+                        ),
+                    ),
                   )
                 : React.createElement(
                     React.Fragment,
@@ -404,7 +408,7 @@ export function Navbar() {
                         className:
                           "px-3 py-2 rounded-md text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-900/5 dark:hover:bg-slate-100/5 hover:text-slate-900 dark:hover:text-slate-100 transition-colors",
                       },
-                      t("Navbar.login")
+                      t("Navbar.login"),
                     ),
                     React.createElement(
                       Link,
@@ -413,9 +417,9 @@ export function Navbar() {
                         className:
                           "px-4 py-2 rounded-md text-sm font-semibold text-white bg-green-600 hover:bg-green-700 transition-colors",
                       },
-                      t("Navbar.getStarted")
-                    )
-                  ))
+                      t("Navbar.getStarted"),
+                    ),
+                  )),
           ),
           // Mobile toggle
           React.createElement(
@@ -429,9 +433,9 @@ export function Navbar() {
             },
             isMobileMenuOpen
               ? React.createElement(X, { className: "w-6 h-6" })
-              : React.createElement(Menu, { className: "w-6 h-6" })
-          )
-        )
+              : React.createElement(Menu, { className: "w-6 h-6" }),
+          ),
+        ),
       ),
       // Mobile Navigation
       React.createElement(
@@ -475,7 +479,7 @@ export function Navbar() {
                               className:
                                 "w-8 h-8 flex items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-green-600 text-white font-medium text-sm",
                             },
-                            getUserInitial()
+                            getUserInitial(),
                           ),
                           React.createElement(
                             "div",
@@ -486,7 +490,7 @@ export function Navbar() {
                                 className:
                                   "font-medium text-slate-900 dark:text-slate-100 text-sm",
                               },
-                              user?.name || "User"
+                              user?.name || "User",
                             ),
                             React.createElement(
                               "p",
@@ -494,9 +498,9 @@ export function Navbar() {
                                 className:
                                   "text-xs text-slate-500 dark:text-slate-400",
                               },
-                              user?.email || ""
-                            )
-                          )
+                              user?.email || "",
+                            ),
+                          ),
                         ),
                         React.createElement(
                           Link,
@@ -509,7 +513,7 @@ export function Navbar() {
                           React.createElement(User, {
                             className: "w-5 h-5 mr-2",
                           }),
-                          t("Navbar.profile")
+                          t("Navbar.profile"),
                         ),
                         React.createElement(
                           "button",
@@ -524,8 +528,8 @@ export function Navbar() {
                           React.createElement(LogOut, {
                             className: "w-5 h-5 mr-2",
                           }),
-                          t("Navbar.logout")
-                        )
+                          t("Navbar.logout"),
+                        ),
                       )
                     : React.createElement(
                         React.Fragment,
@@ -538,7 +542,7 @@ export function Navbar() {
                               "block px-3 py-2 rounded-md text-base font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-900/5 dark:hover:bg-slate-100/5",
                             onClick: () => setIsMobileMenuOpen(false),
                           },
-                          t("Navbar.login")
+                          t("Navbar.login"),
                         ),
                         React.createElement(
                           Link,
@@ -548,13 +552,13 @@ export function Navbar() {
                               "block w-full text-center px-3 py-3 rounded-md text-base font-semibold text-white bg-green-600 hover:bg-green-700 transition-colors",
                             onClick: () => setIsMobileMenuOpen(false),
                           },
-                          t("Navbar.getStarted")
-                        )
-                      ))
-              )
-            )
-          )
-      )
-    )
+                          t("Navbar.getStarted"),
+                        ),
+                      )),
+              ),
+            ),
+          ),
+      ),
+    ),
   );
 }

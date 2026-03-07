@@ -49,6 +49,27 @@ class Settings(BaseSettings):
     COOKIE_HTTP_ONLY: bool = Field(default=True)
     COOKIE_SAME_SITE: str = Field(default="lax")
     
+    # Federated Learning Settings
+    FEDERATED_MIN_CLIENTS: int = Field(default=3)
+    FEDERATED_ROUNDS: int = Field(default=10)
+    FEDERATED_PRIVACY_EPSILON: float = Field(default=1.0)
+    FEDERATED_AGGREGATION_INTERVAL: int = Field(default=3600)  # 1 hour in seconds
+    
+    # Model Settings
+    MODEL_INPUT_SHAPE: Tuple[int, int, int] = Field(default=(128, 128, 3))
+    MODEL_NUM_CLASSES: int = Field(default=5)
+    MODEL_LEARNING_RATE: float = Field(default=0.001)
+    
+    # File Storage
+    UPLOAD_DIR: str = Field(default="uploads")
+    MAX_UPLOAD_SIZE: int = Field(default=104857600)  # 100MB
+    
+    # Collections
+    MONGODB_FEDERATED_MODELS_COLLECTION: str = Field(default="federated_models")
+    MONGODB_FEDERATED_UPDATES_COLLECTION: str = Field(default="federated_updates")
+    MONGODB_FEDERATED_ROUNDS_COLLECTION: str = Field(default="federated_rounds")
+    MONGODB_ECG_DATA_COLLECTION: str = Field(default="ecg_data")
+    
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"

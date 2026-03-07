@@ -28,7 +28,9 @@ export const getSections = async (params = {}) => {
 
 // Get messages for a session - map to { data: { data: { chats: [...] } } }
 export const getSection = async (sectionId, params = {}) => {
-  const resp = await apiClient.get(`/api/v1/sessions/${sectionId}/messages`, { params });
+  const resp = await apiClient.get(`/api/v1/sessions/${sectionId}/messages`, {
+    params,
+  });
   if (resp.data && Array.isArray(resp.data.messages)) {
     const chats = resp.data.messages.map((m) => ({
       _id: m._id || m.id || String(Date.now()),
@@ -43,10 +45,15 @@ export const getSection = async (sectionId, params = {}) => {
 
 // Send message to session -> backend returns { reply }
 export const sendMessage = async (sectionId, payload = {}) => {
+  console.log(payload);
   const text = payload.message || payload.text || "";
-  const resp = await apiClient.post(`/api/v1/sessions/${sectionId}/query`, { text });
-  if (resp.data && resp.data.reply) {
-    return { data: { data: { aiMessage: { message: resp.data.reply } } } };
+  const image = payload.image || null;
+  const resp = await apiClient.post(`/api/v1/sessions/${sectionId}/query`, {
+    text,
+    image,
+  });
+  if (resp.data) {
+    return resp.data;
   }
   return resp;
 };
@@ -80,4 +87,3 @@ export const message_python = (file) => {
     },
   });
 };
-
