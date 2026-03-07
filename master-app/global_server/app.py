@@ -1,4 +1,4 @@
-# global_server/app.py - MongoDB Integrated Version
+# global_server/app.py - MongoDB Integrated Version (FIXED)
 import os
 import json
 import numpy as np
@@ -15,37 +15,84 @@ from collections import defaultdict
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from pymongo import MongoClient  # MONGO: import pymongo
+from pymongo import MongoClient
 from bson.objectid import ObjectId
-import certifi  # optional, for TLS
+import certifi
+
+# Custom JSON encoder to handle ObjectId and other MongoDB types
+class MongoJSONEncoder(json.JSONEncoder):
+    def default(self, obj):
+        if isinstance(obj, ObjectId):
+            return str(obj)
+        if isinstance(obj, datetime):
+            return obj.isoformat()
+        if isinstance(obj, np.ndarray):
+            return obj.tolist()
+        if isinstance(obj, np.float32) or isinstance(obj, np.float64):
+            return float(obj)
+        if isinstance(obj, np.int32) or isinstance(obj, np.int64):
+            return int(obj)
+        return super().default(obj)
 
 def convert_document(doc):
-    """Convert MongoDB document to JSON-serializable dict by stringifying ObjectId."""
+    """Convert MongoDB document to JSON-serializable dict by stringifying ObjectId and handling nested data."""
     if doc is None:
         return None
-    doc = dict(doc)  # make a mutable copy
-    if '_id' in doc:
-        doc['_id'] = str(doc['_id'])
-    return doc
+    if isinstance(doc, list):
+        return [convert_document(item) for item in doc]
+    if not isinstance(doc, dict):
+        # Handle primitive types
+        if isinstance(doc, ObjectId):
+            return str(doc)
+        if isinstance(doc, datetime):
+            return doc.isoformat()
+        if isinstance(doc, np.ndarray):
+            return doc.tolist()
+        return doc
+    
+    # Convert dict
+    result = {}
+    for key, value in doc.items():
+        if key == '_id':
+            result['_id'] = str(value)
+        elif isinstance(value, ObjectId):
+            result[key] = str(value)
+        elif isinstance(value, datetime):
+            result[key] = value.isoformat()
+        elif isinstance(value, dict):
+            result[key] = convert_document(value)
+        elif isinstance(value, list):
+            result[key] = [convert_document(item) for item in value]
+        elif isinstance(value, np.ndarray):
+            result[key] = value.tolist()
+        elif isinstance(value, (np.float32, np.float64)):
+            result[key] = float(value)
+        elif isinstance(value, (np.int32, np.int64)):
+            result[key] = int(value)
+        else:
+            result[key] = value
+    return result
 
 app = Flask(__name__)
 app.secret_key = secrets.token_hex(32)
 app.config['SESSION_TYPE'] = 'filesystem'
 app.config['MAX_CONTENT_LENGTH'] = 200 * 1024 * 1024  # 200MB max
 
+# Set custom JSON encoder for Flask
+app.json_encoder = MongoJSONEncoder
+
 # MONGO: MongoDB connection settings
 MONGO_URI = os.environ.get('MONGO_URI', 'mongodb+srv://tanmayykishor456_db_user:tanmay123@cluster0.tshoke6.mongodb.net/')
 MONGO_DB = os.environ.get('MONGO_DB', 'cluster0')
 
-# Create directories (still needed for model files)
+# Create directories
 for folder in ['models', 'logs', 'hospital_weights', 'static/test_results', 'test_data']:
     os.makedirs(folder, exist_ok=True)
 
 # MONGO: Connect to MongoDB
 try:
-    mongo_client = MongoClient(MONGO_URI, tlsCAFile=certifi.where())  # certifi for secure connections
+    mongo_client = MongoClient(MONGO_URI, tlsCAFile=certifi.where())
     db = mongo_client[MONGO_DB]
-    # Test connection
     db.command('ping')
     print(f"✓ Connected to MongoDB: {MONGO_DB}")
 except Exception as e:
@@ -75,17 +122,17 @@ NUM_CLASSES = len(CLASS_NAMES)
 # Global model instance
 global_model = None
 model_version = 1
-model_history = []          # will be loaded from aggregation_history
-model_accuracy_history = [] # will be loaded from model_accuracy
-true_test_accuracy_history = [] # will be loaded from true_test_accuracy
+model_history = []
+model_accuracy_history = []
+true_test_accuracy_history = []
 
-# NEW: Track hospitals that have submitted compatible weights for the current round (in-memory only)
+# Track hospitals that have submitted compatible weights for the current round
 submitted_hospitals = set()
 submitted_lock = threading.Lock()
 
-# Registered hospitals (loaded from MongoDB)
+# Registered hospitals
 registered_hospitals = {}
-hospital_weights = defaultdict(list)   # still in-memory for quick access, but updates are saved to DB
+hospital_weights = defaultdict(list)
 hospital_performance = defaultdict(dict)
 aggregation_lock = threading.Lock()
 
@@ -93,7 +140,7 @@ aggregation_lock = threading.Lock()
 def load_from_mongodb():
     global registered_hospitals, model_version, model_history, model_accuracy_history, true_test_accuracy_history
 
-    # Load hospitals (no ObjectId issues because we construct a plain dict)
+    # Load hospitals
     registered_hospitals.clear()
     for hosp in hospitals_col.find():
         registered_hospitals[hosp['hospital_id']] = {
@@ -107,16 +154,16 @@ def load_from_mongodb():
             'last_model_version': hosp.get('last_model_version')
         }
 
-    # Load aggregation history – convert each doc
+    # Load aggregation history - convert documents
     model_history = [convert_document(doc) for doc in aggregation_history_col.find().sort('timestamp', -1)]
 
-    # Load model accuracy history – convert each doc
+    # Load model accuracy history - convert documents
     model_accuracy_history = [convert_document(doc) for doc in model_accuracy_col.find().sort('version', 1)]
 
-    # Load true test accuracy history – convert each doc
+    # Load true test accuracy history - convert documents
     true_test_accuracy_history = [convert_document(doc) for doc in true_test_accuracy_col.find().sort('version', 1)]
 
-    # Load latest model version from the most recent aggregation
+    # Load latest model version
     if model_history:
         latest_agg = model_history[0]
         model_version = latest_agg.get('model_version', 1)
@@ -125,7 +172,6 @@ def load_from_mongodb():
 
 # -------------------- MODEL FUNCTIONS --------------------
 def create_ecg_cnn():
-    # ... (unchanged) ...
     inputs = tf.keras.Input(shape=(224, 224, 1))
     x = layers.Conv2D(32, 3, padding='same', use_bias=False, name='conv1')(inputs)
     x = layers.BatchNormalization(name='bn1')(x)
@@ -147,6 +193,7 @@ def create_ecg_cnn():
     x = layers.Dropout(0.4, name='dropout1')(x)
     outputs = layers.Dense(NUM_CLASSES, activation='softmax', name='output')(x)
     model = tf.keras.Model(inputs, outputs, name='ECG_CNN')
+    
     for layer in model.layers:
         if layer.name in ['conv1', 'bn1', 'conv2', 'bn2']:
             layer._should_freeze = True
@@ -154,6 +201,7 @@ def create_ecg_cnn():
             layer._should_freeze = False
         else:
             layer._should_freeze = False
+    
     model.compile(
         optimizer=tf.keras.optimizers.Adam(learning_rate=3e-4),
         loss='categorical_crossentropy',
@@ -197,11 +245,11 @@ def load_latest_global_model():
                 try:
                     global_model = tf.keras.models.load_model(latest_model)
                     model_version = latest_version
-                    # Load history from MongoDB already done in load_from_mongodb()
                     print(f"✓ Loaded global model v{model_version}")
                     return True
                 except Exception as e:
                     print(f"✗ Error loading global model: {e}")
+    
     print("Creating new global model...")
     global_model = create_global_model()
     save_global_model()
@@ -211,6 +259,7 @@ def save_global_model():
     global global_model, model_version
     model_path = os.path.join('models', f'global_model_v{model_version}.h5')
     global_model.save(model_path, save_format='h5')
+    
     metadata = {
         'version': int(model_version),
         'timestamp': datetime.now().isoformat(),
@@ -221,23 +270,26 @@ def save_global_model():
         'class_names': CLASS_NAMES,
         'architecture': 'ECG_CNN_With_Freezing'
     }
+    
     meta_path = os.path.join('models', f'model_metadata_v{model_version}.json')
     with open(meta_path, 'w') as f:
         json.dump(metadata, f, indent=2)
+    
     print(f"✓ Saved global model v{model_version}")
     return model_path
 
 def evaluate_on_test_set(model):
-    # ... (unchanged) ...
     test_dir = 'test_data'
     if not os.path.exists(test_dir) or not os.path.isdir(test_dir):
-        print("⚠ No test dataset found. Using hospital-reported accuracy (less reliable)")
+        print("⚠ No test dataset found. Using hospital-reported accuracy")
         return None
+    
     try:
         has_classes = all(os.path.exists(os.path.join(test_dir, cls)) for cls in CLASS_NAMES)
         if not has_classes:
             print("⚠ Test data missing class folders. Using hospital-reported accuracy")
             return None
+        
         test_datagen = tf.keras.preprocessing.image.ImageDataGenerator(rescale=1./255)
         test_generator = test_datagen.flow_from_directory(
             test_dir,
@@ -248,22 +300,25 @@ def evaluate_on_test_set(model):
             shuffle=False,
             classes=CLASS_NAMES
         )
+        
         if test_generator.samples == 0:
             return None
+        
         results = model.evaluate(test_generator, verbose=0, return_dict=True)
         y_true = []
         y_pred = []
-        for i in range(len(test_generator)):
+        
+        for i in range(min(len(test_generator), 10)):
             x_batch, y_batch = test_generator[i]
             preds = model.predict(x_batch, verbose=0)
             y_true.extend(np.argmax(y_batch, axis=1))
             y_pred.extend(np.argmax(preds, axis=1))
-            if i >= 10:
-                break
+        
         from sklearn.metrics import precision_recall_fscore_support
         precision, recall, f1, _ = precision_recall_fscore_support(
             y_true, y_pred, average='weighted', zero_division=0
         )
+        
         return {
             'test_accuracy': float(results['accuracy']),
             'test_loss': float(results['loss']),
@@ -278,28 +333,44 @@ def evaluate_on_test_set(model):
         return None
 
 def federated_average(weight_updates):
-    # ... (unchanged) ...
     if not weight_updates:
         return None
+    
     valid_updates = []
     for hospital_id, weights, sample_count, version in weight_updates:
         if weights and len(weights) > 0:
             valid_updates.append((hospital_id, weights, sample_count, version))
+    
     if not valid_updates:
         return None
+    
     total_samples = sum(sample_count for _, _, sample_count, _ in valid_updates)
     num_layers = len(valid_updates[0][1])
     averaged_weights = []
+    
     for i in range(num_layers):
         layer_shape = valid_updates[0][1][i].shape
         weighted_sum = np.zeros(layer_shape, dtype=np.float32)
+        
         for hospital_id, weights, sample_count, version in valid_updates:
             weight_factor = sample_count / total_samples
             weighted_sum += weights[i] * weight_factor
+        
         averaged_weights.append(weighted_sum)
+    
     return averaged_weights
 
+def calculate_weighted_accuracy(hospital_metrics):
+    if not hospital_metrics:
+        return 0.00
+    total_samples = sum(metric['sample_count'] for metric in hospital_metrics)
+    if total_samples == 0:
+        return 0.00
+    weighted_sum = sum(metric['validation_accuracy'] * metric['sample_count'] for metric in hospital_metrics)
+    return weighted_sum / total_samples
+
 def aggregate_weights():
+    """Aggregate weights from all hospitals using FedAvg - triggered when ALL hospitals submit"""
     global global_model, model_version, model_accuracy_history, true_test_accuracy_history, submitted_hospitals
 
     with aggregation_lock:
@@ -310,9 +381,7 @@ def aggregate_weights():
         weight_updates = []
         hospital_metrics = []
 
-        # Collect updates from hospital_updates collection (only latest per hospital)
-        # We'll fetch the most recent update for each hospital that is compatible.
-        # Using aggregation pipeline to get latest per hospital.
+        # Get latest update for each hospital from MongoDB
         pipeline = [
             {"$sort": {"timestamp": -1}},
             {"$group": {
@@ -325,12 +394,13 @@ def aggregate_weights():
 
         for update in latest_updates:
             hospital_id = update['hospital_id']
+            
             # Check version compatibility
             if update.get('model_version', 0) < model_version - 1:
                 print(f"⚠ Skipping hospital {hospital_id}: outdated model version")
                 continue
 
-            # Reconstruct weights (stored as list of lists)
+            # Reconstruct weights
             weights_data = update['weights']
             weights = [np.array(w, dtype=np.float32) for w in weights_data]
 
@@ -349,12 +419,14 @@ def aggregate_weights():
                 'compatible': update.get('model_version', 0) >= model_version - 1
             })
 
+        # Check if we have at least 2 hospitals for aggregation
         if len(weight_updates) < 2:
             print(f"❌ Need at least 2 compatible updates. Currently have: {len(weight_updates)}")
             return False
 
         print(f"\nAggregating weights from {len(weight_updates)} compatible hospitals...")
         averaged_weights = federated_average(weight_updates)
+        
         if averaged_weights is None:
             print("❌ Failed to aggregate weights")
             return False
@@ -381,8 +453,12 @@ def aggregate_weights():
             'total_samples': sum(update[2] for update in weight_updates),
             'test_results': test_results
         }
-        model_accuracy_col.insert_one(accuracy_record)
-        model_accuracy_history.append(accuracy_record)  # also keep in-memory
+        
+        # Insert and convert for in-memory storage
+        inserted = model_accuracy_col.insert_one(accuracy_record)
+        # Reload from DB to get the _id
+        saved_record = model_accuracy_col.find_one({'_id': inserted.inserted_id})
+        model_accuracy_history.append(convert_document(saved_record))
 
         if test_results:
             true_test_record = {
@@ -390,13 +466,13 @@ def aggregate_weights():
                 'accuracy': true_accuracy,
                 'test_details': test_results
             }
-            true_test_accuracy_col.insert_one(true_test_record)
-            true_test_accuracy_history.append(true_test_record)
+            inserted_true = true_test_accuracy_col.insert_one(true_test_record)
+            saved_true = true_test_accuracy_col.find_one({'_id': inserted_true.inserted_id})
+            true_test_accuracy_history.append(convert_document(saved_true))
 
         save_global_model()
 
-        # Optionally clean up old updates? We'll keep them for history, but can delete older than certain threshold.
-
+        # Save aggregation log to MongoDB
         aggregation_log = {
             'timestamp': datetime.now().isoformat(),
             'model_version': model_version,
@@ -407,8 +483,10 @@ def aggregate_weights():
             'compatible_hospitals': [h[0] for h in weight_updates],
             'test_set_used': test_results is not None
         }
-        aggregation_history_col.insert_one(aggregation_log)
-        model_history.append(aggregation_log)
+        
+        inserted_log = aggregation_history_col.insert_one(aggregation_log)
+        saved_log = aggregation_history_col.find_one({'_id': inserted_log.inserted_id})
+        model_history.insert(0, convert_document(saved_log))  # Add to beginning
 
         # Clear submission tracker for next round
         with submitted_lock:
@@ -421,16 +499,6 @@ def aggregate_weights():
         print(f"{'='*60}\n")
 
         return True
-
-def calculate_weighted_accuracy(hospital_metrics):
-    # ... (unchanged) ...
-    if not hospital_metrics:
-        return 0.00
-    total_samples = sum(metric['sample_count'] for metric in hospital_metrics)
-    if total_samples == 0:
-        return 0.00
-    weighted_sum = sum(metric['validation_accuracy'] * metric['sample_count'] for metric in hospital_metrics)
-    return weighted_sum / total_samples
 
 # -------------------- AUTHENTICATION --------------------
 def hash_password(password):
@@ -454,8 +522,14 @@ def login():
     if request.method == 'GET':
         return render_template('login.html')
 
-    username = request.form.get('username') or request.json.get('username')
-    password = request.form.get('password') or request.json.get('password')
+    # Support both form and JSON login
+    if request.is_json:
+        data = request.get_json()
+        username = data.get('username')
+        password = data.get('password')
+    else:
+        username = request.form.get('username')
+        password = request.form.get('password')
 
     if not username or not password:
         if request.is_json:
@@ -489,19 +563,22 @@ def logout():
 @app.route('/')
 @login_required()
 def index():
-    # ... (same as before, but now using global variables loaded from MongoDB) ...
-    global model_version, registered_hospitals, model_accuracy_history, model_history
+    """Global server dashboard - FIXED to properly serialize MongoDB data"""
+    global model_version, registered_hospitals, model_accuracy_history, model_history, true_test_accuracy_history
 
     current_accuracy = 0.0
     accuracy_source = "Weighted Hospital"
 
     if true_test_accuracy_history:
         latest = true_test_accuracy_history[-1]
-        current_accuracy = latest['accuracy']
+        current_accuracy = latest.get('accuracy', 0)
         accuracy_source = "True Test Set"
     elif model_accuracy_history:
         latest = model_accuracy_history[-1] if model_accuracy_history else {}
         current_accuracy = latest.get('true_accuracy') or latest.get('weighted_hospital_accuracy', 0)
+
+    # Count pending updates from hospital_weights in-memory cache
+    total_pending = sum(len(weights) for weights in hospital_weights.values())
 
     stats = {
         'model_version': model_version,
@@ -509,42 +586,51 @@ def index():
         'accuracy_source': accuracy_source,
         'total_hospitals': len(registered_hospitals),
         'active_hospitals': len([h for h in registered_hospitals.values() if h.get('active', False)]),
-        'total_updates': sum(len(weights) for weights in hospital_weights.values()),
-        'last_aggregation': model_history[-1]['timestamp'] if model_history else 'Never'
+        'total_updates': total_pending,
+        'last_aggregation': model_history[0].get('timestamp') if model_history else 'Never'
     }
 
+    # Prepare history for template - already converted in load_from_mongodb
+    # But ensure no ObjectId remains
     prepared_history = []
-    for entry in model_history[-10:]:
-        entry_copy = entry.copy()
+    for entry in model_history[:10]:  # Last 10
+        entry_copy = convert_document(entry)  # Double-check conversion
         if 'accuracy' not in entry_copy:
             entry_copy['accuracy'] = entry_copy.get('true_accuracy', 0.0)
         prepared_history.append(entry_copy)
+
+    # Prepare accuracy history for chart - ensure no ObjectId
+    chart_accuracy_history = [convert_document(doc) for doc in model_accuracy_history[-10:]]
 
     return render_template(
         'index.html',
         stats=stats,
         hospitals=registered_hospitals,
-        hospital_weights=hospital_weights,
+        hospital_weights=dict(hospital_weights),  # Convert defaultdict to dict
         classes=CLASS_NAMES,
-        accuracy_history=model_accuracy_history[-10:],
-        true_accuracy_history=true_test_accuracy_history[-10:],
+        accuracy_history=chart_accuracy_history,  # FIXED: Fully converted
+        true_accuracy_history=[convert_document(doc) for doc in true_test_accuracy_history[-10:]],
         username=session.get('user_id'),
-        model_history=prepared_history
+        model_history=prepared_history,
+        submitted_count=len(submitted_hospitals),
+        total_registered=len(registered_hospitals)
     )
 
 @app.route('/admin/list_clients', methods=['GET'])
 @login_required(role='admin')
 def list_clients():
-    # MONGO: fetch from hospitals collection
+    # MONGO: fetch from hospitals collection - convert documents
     clients = []
     for hosp in hospitals_col.find():
-        clients.append({
+        clients.append(convert_document({
             'hospital_id': hosp['hospital_id'],
             'username': hosp.get('username'),
             'hospital_name': hosp.get('name'),
             'active': hosp.get('active', False),
-            'total_updates': hosp.get('total_updates', 0)
-        })
+            'total_updates': hosp.get('total_updates', 0),
+            'last_seen': hosp.get('last_seen'),
+            'last_accuracy': hosp.get('last_accuracy')
+        }))
     return jsonify({'total': len(clients), 'clients': clients})
 
 # -------------------- HOSPITAL API --------------------
@@ -554,7 +640,6 @@ def hospital_login():
     username = data.get('username')
     password = data.get('password')
 
-    # MONGO: check user
     user = users_col.find_one({'username': username})
     if not user:
         return jsonify({'success': False, 'error': 'User not found'}), 401
@@ -565,7 +650,6 @@ def hospital_login():
     if user.get('role') != 'hospital':
         return jsonify({'success': False, 'error': 'Not a hospital user'}), 403
 
-    # Find hospital in hospitals collection
     hospital = hospitals_col.find_one({'username': username})
     if hospital:
         return jsonify({
@@ -584,7 +668,6 @@ def hospital_register():
     hospital_name = data.get('hospital_name')
     username = data.get('username')
 
-    # Check if already exists
     if hospitals_col.find_one({'hospital_id': hospital_id}):
         return jsonify({'success': True, 'message': 'Already registered'})
 
@@ -598,25 +681,20 @@ def hospital_register():
         'total_updates': 0
     }
     hospitals_col.insert_one(hospital_doc)
-
-    # Also update in-memory cache
     registered_hospitals[hospital_id] = hospital_doc
 
     return jsonify({'success': True, 'message': 'Hospital registered'})
 
-@app.route('/api/hospital/register', methods=['POST'])
-def api_hospital_register():
-    # Duplicate? Keep one, but we'll use the one above. If this is duplicate, remove one.
-    # For clarity, we'll keep the one above and remove this duplicate.
-    pass
-
 @app.route('/get_global_weights', methods=['GET'])
 def get_global_weights():
+    """Send global model weights to hospitals"""
     global global_model, model_version
     if global_model is None:
         load_latest_global_model()
+    
     weights = global_model.get_weights()
     weights_list = [w.tolist() for w in weights]
+    
     return jsonify({
         'success': True,
         'model_version': model_version,
@@ -629,6 +707,7 @@ def get_global_weights():
 
 @app.route('/upload_weights', methods=['POST'])
 def upload_weights():
+    """Receive updated weights from hospitals - FIXED with proper ObjectId handling"""
     global hospital_weights, registered_hospitals, model_version, submitted_hospitals
 
     try:
@@ -642,6 +721,7 @@ def upload_weights():
         validation_accuracy = float(data.get('validation_accuracy', 0.0))
         hospital_model_version = int(data.get('model_version', 0))
 
+        # Version compatibility check
         if hospital_model_version < model_version - 1:
             return jsonify({
                 'success': False,
@@ -660,21 +740,19 @@ def upload_weights():
             except Exception as e:
                 return jsonify({'success': False, 'error': f'Invalid weight format: {str(e)}'}), 400
 
-        # Check hospital exists in registry (in-memory or DB)
+        # Check hospital exists
         hospital = registered_hospitals.get(hospital_id)
         if not hospital:
-            # Try to fetch from DB
             hosp_doc = hospitals_col.find_one({'hospital_id': hospital_id})
             if not hosp_doc:
                 return jsonify({'success': False, 'error': 'Unknown hospital_id. Must be registered by admin.'}), 400
-            # Add to in-memory cache
-            registered_hospitals[hospital_id] = hosp_doc
+            registered_hospitals[hospital_id] = convert_document(hosp_doc)
 
-        # Prepare update document
+        # Prepare update document - store weights as lists for MongoDB
         update_doc = {
             'hospital_id': hospital_id,
             'timestamp': datetime.now().isoformat(),
-            'weights': [w.tolist() for w in weights],   # store as list
+            'weights': [w.tolist() for w in weights],  # Convert numpy to list
             'sample_count': sample_count,
             'validation_accuracy': validation_accuracy,
             'model_version': hospital_model_version,
@@ -682,10 +760,14 @@ def upload_weights():
         }
 
         # MONGO: insert update
-        hospital_updates_col.insert_one(update_doc)
+        result = hospital_updates_col.insert_one(update_doc)
+        
+        # Convert to JSON-serializable for in-memory cache
+        update_doc_serializable = convert_document(update_doc)
+        update_doc_serializable['_id'] = str(result.inserted_id)
 
-        # Also keep in-memory cache for quick access (limit to last 5)
-        hospital_weights[hospital_id].append(update_doc)
+        # Update in-memory cache
+        hospital_weights[hospital_id].append(update_doc_serializable)
         if len(hospital_weights[hospital_id]) > 5:
             hospital_weights[hospital_id] = hospital_weights[hospital_id][-5:]
 
@@ -701,17 +783,22 @@ def upload_weights():
             '$inc': {'total_updates': 1}
             }
         )
-        # Also update in-memory cache
-        registered_hospitals[hospital_id]['last_seen'] = datetime.now().isoformat()
-        registered_hospitals[hospital_id]['total_updates'] = registered_hospitals[hospital_id].get('total_updates', 0) + 1
-        registered_hospitals[hospital_id]['last_accuracy'] = validation_accuracy
-        registered_hospitals[hospital_id]['last_model_version'] = hospital_model_version
-        registered_hospitals[hospital_id]['active'] = True
+        
+        # Update in-memory cache
+        if hospital_id in registered_hospitals:
+            registered_hospitals[hospital_id]['last_seen'] = datetime.now().isoformat()
+            registered_hospitals[hospital_id]['total_updates'] = registered_hospitals[hospital_id].get('total_updates', 0) + 1
+            registered_hospitals[hospital_id]['last_accuracy'] = validation_accuracy
+            registered_hospitals[hospital_id]['last_model_version'] = hospital_model_version
+            registered_hospitals[hospital_id]['active'] = True
 
         # Add to submitted set if compatible
         if hospital_model_version >= model_version - 1:
             with submitted_lock:
                 submitted_hospitals.add(hospital_id)
+                current_submitted = len(submitted_hospitals)
+                total_hospitals = len(registered_hospitals)
+                print(f"[Submission] Hospital {hospital_id} submitted. Progress: {current_submitted}/{total_hospitals}")
 
         print(f"✓ Received weights from hospital {hospital_id} (v{hospital_model_version})")
         print(f"  Samples: {sample_count}, Val Acc: {validation_accuracy:.2%}")
@@ -720,17 +807,20 @@ def upload_weights():
             'success': True,
             'message': 'Weights received successfully',
             'global_model_version': model_version,
-            'update_count': len(hospital_weights[hospital_id])
+            'update_count': len(hospital_weights[hospital_id]),
+            'submitted_hospitals': len(submitted_hospitals),
+            'total_hospitals': len(registered_hospitals),
+            'aggregation_ready': len(submitted_hospitals) >= len(registered_hospitals) and len(registered_hospitals) >= 2
         })
 
     except Exception as e:
         traceback.print_exc()
         return jsonify({'error': f'Failed to process weights: {str(e)}'}), 500
 
-# -------------------- ADMIN ROUTES --------------------
 @app.route('/admin/add_client', methods=['POST'])
 @login_required(role='admin')
 def add_client():
+    """Add new hospital client"""
     data = request.get_json()
     username = data.get('username')
     password = data.get('password')
@@ -739,7 +829,7 @@ def add_client():
     if not username or not password:
         return jsonify({'error': 'Username and password are required'}), 400
 
-    # Check if user already exists in MongoDB
+    # Check if user already exists
     if users_col.find_one({'username': username}):
         return jsonify({'error': 'Username already exists'}), 400
 
@@ -768,7 +858,7 @@ def add_client():
     hospitals_col.insert_one(hospital_doc)
 
     # Update in-memory caches
-    registered_hospitals[hospital_id] = hospital_doc
+    registered_hospitals[hospital_id] = convert_document(hospital_doc)
 
     print(f"✓ Added new client: {username} ({hospital_name})")
 
@@ -779,11 +869,42 @@ def add_client():
         'username': username
     })
 
+@app.route('/admin/delete_client', methods=['POST'])
+@login_required(role='admin')
+def delete_client():
+    """Delete hospital client"""
+    data = request.get_json()
+    username = data.get('username')
+
+    user = users_col.find_one({'username': username})
+    if not user:
+        return jsonify({'error': 'User not found'}), 404
+
+    # Remove from users
+    users_col.delete_one({'username': username})
+
+    # Remove from hospitals
+    hospital = hospitals_col.find_one({'username': username})
+    if hospital:
+        hospital_id = hospital['hospital_id']
+        hospitals_col.delete_one({'username': username})
+        if hospital_id in registered_hospitals:
+            del registered_hospitals[hospital_id]
+        if hospital_id in hospital_weights:
+            del hospital_weights[hospital_id]
+
+    return jsonify({
+        'success': True,
+        'message': f'Client {username} deleted successfully'
+    })
+
 @app.route('/aggregate', methods=['POST'])
 @login_required(role='admin')
 def trigger_aggregation():
+    """Manually trigger federated aggregation"""
     try:
         success = aggregate_weights()
+        
         if success:
             return jsonify({
                 'success': True,
@@ -791,7 +912,11 @@ def trigger_aggregation():
                 'true_accuracy_used': len(true_test_accuracy_history) > 0
             })
         else:
-            return jsonify({'success': False, 'message': 'No compatible weight updates to aggregate'}), 400
+            return jsonify({
+                'success': False,
+                'message': 'No compatible weight updates to aggregate'
+            }), 400
+            
     except Exception as e:
         traceback.print_exc()
         return jsonify({'error': f'Aggregation failed: {str(e)}'}), 500
@@ -800,13 +925,14 @@ def trigger_aggregation():
 @app.route('/model_performance', methods=['GET'])
 @login_required()
 def get_model_performance():
+    """Get model performance metrics and history - FIXED"""
     return jsonify({
         'current_version': model_version,
-        'accuracy_history': model_accuracy_history[-20:],
-        'true_test_accuracy_history': true_test_accuracy_history[-20:],
+        'accuracy_history': [convert_document(doc) for doc in model_accuracy_history[-20:]],
+        'true_test_accuracy_history': [convert_document(doc) for doc in true_test_accuracy_history[-20:]],
         'performance_metrics': {
             'uses_true_test_set': len(true_test_accuracy_history) > 0,
-            'latest_true_accuracy': true_test_accuracy_history[-1]['accuracy'] if true_test_accuracy_history else None,
+            'latest_true_accuracy': true_test_accuracy_history[-1].get('accuracy') if true_test_accuracy_history else None,
             'aggregation_count': len(model_history)
         }
     })
@@ -814,11 +940,12 @@ def get_model_performance():
 @app.route('/hospital_stats', methods=['GET'])
 @login_required()
 def get_hospital_stats():
+    """Get statistics for all hospitals - FIXED"""
     stats = []
     for hospital_id, info in registered_hospitals.items():
         updates = hospital_weights.get(hospital_id, [])
         latest_version = info.get('last_model_version', 0)
-        stats.append({
+        stats.append(convert_document({
             'hospital_id': hospital_id,
             'name': info.get('name', 'Unknown'),
             'active': info.get('active', False),
@@ -828,24 +955,57 @@ def get_hospital_stats():
             'version_compatible': latest_version >= model_version - 1,
             'last_seen': info.get('last_seen'),
             'pending_updates': len(updates)
-        })
+        }))
+    
     return jsonify({
         'total_hospitals': len(stats),
-        'compatible_hospitals': len([s for s in stats if s['version_compatible']]),
+        'compatible_hospitals': len([s for s in stats if s.get('version_compatible')]),
         'global_model_version': model_version,
         'hospitals': stats
     })
 
+@app.route('/aggregation_status', methods=['GET'])
+@login_required()
+def get_aggregation_status():
+    """Get current aggregation status"""
+    with submitted_lock:
+        total = len(registered_hospitals)
+        submitted = len(submitted_hospitals)
+        ready = submitted >= total and total >= 2 if total > 0 else False
+        
+        return jsonify({
+            'total_hospitals': total,
+            'submitted_hospitals': submitted,
+            'remaining': max(0, total - submitted),
+            'ready_for_aggregation': ready,
+            'submitted_hospital_ids': list(submitted_hospitals),
+            'current_model_version': model_version
+        })
+
 # -------------------- AUTO AGGREGATION --------------------
 def auto_aggregation_worker():
+    """Background worker for automatic aggregation when ALL hospitals submit"""
     while True:
-        time.sleep(60)
+        time.sleep(30)  # Check every 30 seconds
+        
         try:
             with submitted_lock:
-                total = len(registered_hospitals)
-                if total > 0 and len(submitted_hospitals) >= total:
-                    print("\n[Auto-Aggregation] All hospitals have submitted compatible weights. Triggering aggregation...")
-                    threading.Thread(target=aggregate_weights).start()
+                total_hospitals = len(registered_hospitals)
+                submitted_count = len(submitted_hospitals)
+                
+                # Only aggregate when ALL registered hospitals have submitted and we have at least 2
+                if total_hospitals >= 2 and submitted_count >= total_hospitals:
+                    print(f"\n[Auto-Aggregation] All {total_hospitals} hospitals have submitted! Triggering aggregation...")
+                    # Release lock before calling aggregate_weights to avoid deadlock
+                    should_aggregate = True
+                else:
+                    should_aggregate = False
+                    if submitted_count > 0:
+                        print(f"[Auto-Aggregation] Waiting... {submitted_count}/{total_hospitals} hospitals submitted")
+            
+            if should_aggregate:
+                aggregate_weights()
+                
         except Exception as e:
             print(f"[Auto-Aggregation Error]: {e}")
 
@@ -876,6 +1036,7 @@ if __name__ == '__main__':
     print("ACADEMICALLY CORRECT Federated ECG Global Server (MongoDB)")
     print(f"Model Version: v{model_version}")
     print(f"True Test Set Evaluation: {'YES' if os.path.exists('test_data') else 'NO (using weighted accuracy)'}")
+    print(f"Aggregation Strategy: ALL hospitals must submit before aggregation")
     print(f"Admin Login: http://localhost:8080/login")
     print(f"Admin Username: admin, Password: admin123")
     print(f"{'='*60}\n")
