@@ -1,6 +1,8 @@
 from fastapi import Request, HTTPException, status
 from fastapi.responses import JSONResponse
 from app.api.controllers.auth_controlller import auth_controller
+from app.core.security import verify_token
+from app.db.mongodb import mongodb
 from datetime import datetime
 import logging
 
@@ -10,6 +12,8 @@ async def auth_middleware(request: Request, call_next):
     """
     Middleware to handle authentication and CSRF protection
     """
+    if request.method == "OPTIONS":
+        return await call_next(request)
     # Skip auth for public endpoints
     public_paths = [
         "/api/v1/auth/register",
@@ -17,6 +21,7 @@ async def auth_middleware(request: Request, call_next):
         "/api/v1/auth/google",
         "/api/v1/auth/refresh",
         "/api/v1/auth/health",
+        "/static",
         "/health",
         "/docs",
         "/redoc",
@@ -41,8 +46,17 @@ async def auth_middleware(request: Request, call_next):
                 content={"detail": "Not authenticated"}
             )
         
-        # Verify token
+        # Verify token (access token preferred)
         user = await auth_controller.get_current_user(token)
+        if not user:
+            # Fallback: allow refresh token to authenticate lightweight reads
+            refresh_token = request.cookies.get("refresh_token")
+            if refresh_token:
+                payload = verify_token(refresh_token)
+                if payload and payload.get("type") == "refresh":
+                    user_id = payload.get("sub")
+                    if user_id:
+                        user = await mongodb.find_user_by_id(user_id)
         if not user:
             return JSONResponse(
                 status_code=status.HTTP_401_UNAUTHORIZED,

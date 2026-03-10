@@ -182,14 +182,14 @@ export default function InputArea({
   };
 
   return (
-    <div className="p-4 bg-white dark:bg-slate-900">
+    <div className="p-4 bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl border-t border-slate-200/70 dark:border-slate-800/70">
       <div className="max-w-4xl mx-auto">
         <div className="relative">
           <FileUpload
             selectedFiles={selectedFiles}
             setSelectedFiles={setSelectedFiles}
           />
-          <div className="flex items-end space-x-3 p-3 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 focus-within:border-slate-300 dark:focus-within:border-slate-600 transition-colors">
+          <div className="flex items-end space-x-3 p-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm focus-within:border-emerald-400/70 dark:focus-within:border-emerald-500/70 transition-colors">
             <input
               type="file"
               ref={fileInputRef}
@@ -199,7 +199,7 @@ export default function InputArea({
             />
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="flex-shrink-0 p-1 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors"
+              className="flex-shrink-0 p-1 text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
               title="Upload files"
             >
               <Paperclip className="w-5 h-5" />
@@ -249,7 +249,7 @@ export default function InputArea({
               className={`flex-shrink-0 p-1 transition-colors ${
                 isListening
                   ? "text-red-500 animate-pulse"
-                  : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                  : "text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400"
               }`}
               title="Voice input"
             >
@@ -261,7 +261,7 @@ export default function InputArea({
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Message AI Search Assistant"
+                placeholder="Ask about an ECG, symptoms, or upload an ECG image..."
                 className="w-full bg-transparent border-0 resize-none focus:outline-none text-slate-900 dark:text-slate-100 placeholder-slate-500 dark:placeholder-slate-400 text-sm leading-6"
                 rows={1}
                 disabled={isLoading}
@@ -271,7 +271,7 @@ export default function InputArea({
             <button
               onClick={handleAutoCorrect}
               disabled={!message.trim() || isCorrectingPrompt || isLoading}
-              className="flex-shrink-0 w-8 h-8 bg-emerald-600 text-white rounded-full hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center disabled:hover:bg-emerald-600"
+              className="flex-shrink-0 w-8 h-8 bg-slate-900 text-white rounded-full hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center"
               title="Improve prompt with AI"
             >
               {isCorrectingPrompt ? (
@@ -285,7 +285,7 @@ export default function InputArea({
               disabled={
                 (!message.trim() && selectedFiles?.length === 0) || isLoading
               }
-              className="flex-shrink-0 w-8 h-8 bg-emerald-600 text-white rounded-full hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center disabled:hover:bg-emerald-600"
+              className="flex-shrink-0 w-9 h-9 bg-gradient-to-r from-emerald-600 to-green-600 text-white rounded-full hover:from-emerald-700 hover:to-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center"
               title="Send message"
             >
               {isLoading ? (
@@ -296,12 +296,11 @@ export default function InputArea({
             </button>
           </div>
         </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 text-center">
-          AI can search across text, images, PDFs, and more from your connected
-          drives
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-3 text-center">
+          ECG explanations include heatmap, confidence, and triage guidance.
           {isGoogleAuthenticated && (
             <span className="text-emerald-500 ml-1">
-              • Google Drive connected
+              (Google Drive connected)
             </span>
           )}
         </p>

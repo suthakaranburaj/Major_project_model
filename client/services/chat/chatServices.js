@@ -2,12 +2,15 @@ import { apiClient, apiClient2 } from "@/helper/commonHelper";
 
 // Create a new session
 export const createSection = async (payload = {}) => {
-  const resp = await apiClient.post("/api/v1/sessions", payload);
+  const title = payload.title || "New Chat";
+  const resp = await apiClient.post("/api/v1/sessions", {
+    metadata: { title },
+  });
   if (resp.data && resp.data.session_id) {
     const createdAt = resp.data.created_at || new Date().toISOString();
     const section = {
       _id: resp.data.session_id,
-      title: payload.title || "New Chat",
+      title,
       user: null,
       createdAt,
       updatedAt: createdAt,
@@ -21,7 +24,13 @@ export const createSection = async (payload = {}) => {
 export const getSections = async (params = {}) => {
   const resp = await apiClient.get("/api/v1/sessions", { params });
   if (resp.data && resp.data.sessions) {
-    return { data: { data: resp.data.sessions } };
+    const mapped = resp.data.sessions.map((s) => ({
+      _id: s._id,
+      title: s.title || s.metadata?.title || "New Chat",
+      createdAt: s.created_at,
+      updatedAt: s.last_active || s.created_at,
+    }));
+    return { data: { data: mapped } };
   }
   return resp;
 };
@@ -37,6 +46,7 @@ export const getSection = async (sectionId, params = {}) => {
       message: m.content,
       isUser: m.role === "user",
       createdAt: m.created_at || m.createdAt || new Date().toISOString(),
+      prediction: m.prediction || null,
     }));
     return { data: { data: { chats } } };
   }

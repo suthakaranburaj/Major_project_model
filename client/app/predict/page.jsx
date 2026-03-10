@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { apiClient } from "@/helper/commonHelper";
 import { useToast } from "@/components/ui/ToastProvider";
+import { useLanguage } from "@/contexts/LanguageContext";
 import {
   Upload,
   BarChart3,
@@ -24,6 +25,7 @@ import { Navbar } from "@/components/layout/Navbar";
 export default function PredictPage() {
   const { user } = useAuth();
   const { showToast } = useToast();
+  const { locale } = useLanguage();
 
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -48,6 +50,7 @@ export default function PredictPage() {
     },
   ]);
   const [analysisSteps, setAnalysisSteps] = useState([]);
+  const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
   useEffect(() => {
     fetchUserConsent();
@@ -55,12 +58,13 @@ export default function PredictPage() {
 
   const fetchUserConsent = async () => {
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 800));
-      setUserConsent({
-        share_updates: true,
-        receive_updates: true,
-      });
+      const response = await apiClient.get("/api/v1/federated/consent");
+      if (response.data) {
+        setUserConsent({
+          share_updates: response.data.share_updates,
+          receive_updates: response.data.receive_updates,
+        });
+      }
     } catch (error) {
       console.error("Error fetching consent:", error);
     }
@@ -167,71 +171,35 @@ export default function PredictPage() {
     ]);
 
     try {
-      // Simulate analysis steps
       await simulateAnalysis();
 
-      // Simulate prediction delay
-      await new Promise((resolve) => setTimeout(resolve, 1500));
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("confidence_threshold", confidenceThreshold);
+      formData.append("lang", locale || "en");
 
-      // Mock prediction data
-      const arrhythmiaTypes = [
-        "Normal",
-        "Atrial Fibrillation",
-        "Ventricular Tachycardia",
-        "Sinus Bradycardia",
-        "Sinus Tachycardia",
-      ];
-
-      const mockPrediction = {
-        prediction: Math.random() > 0.3 ? "Normal" : "Atrial Fibrillation",
-        confidence: 0.75 + Math.random() * 0.2,
-        probabilities: {
-          Normal: 0.3 + Math.random() * 0.5,
-          "Atrial Fibrillation": 0.1 + Math.random() * 0.3,
-          "Ventricular Tachycardia": 0.05 + Math.random() * 0.1,
-          "Sinus Bradycardia": 0.02 + Math.random() * 0.08,
-          "Sinus Tachycardia": 0.01 + Math.random() * 0.05,
-        },
-        model_used:
-          modelType === "global"
-            ? "Global Federated Model v3.2"
-            : "Personalized Local Model",
-        model_version: 3.2,
-        processing_time: 4.8 + Math.random() * 2,
-        heart_rate: 65 + Math.random() * 40,
-        qt_interval: 380 + Math.random() * 60,
-        pr_interval: 160 + Math.random() * 40,
-        recommendations: [
-          "High confidence prediction",
-          "Consult with cardiologist for confirmation",
-          "Consider 24-hour Holter monitoring if symptoms persist",
-          "Regular follow-up recommended",
-        ],
-      };
-
-      // Normalize probabilities
-      const total = Object.values(mockPrediction.probabilities).reduce(
-        (a, b) => a + b,
-        0
-      );
-      Object.keys(mockPrediction.probabilities).forEach((key) => {
-        mockPrediction.probabilities[key] /= total;
+      const response = await apiClient.post("/api/v1/predict/explain", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
       });
 
-      setPrediction(mockPrediction);
+      if (!response.data) {
+        throw new Error(response.error || "Prediction failed");
+      }
+
+      setPrediction(response.data);
 
       setAgentMessages((prev) => [
         ...prev,
         {
           type: "agent",
           text: `Analysis complete! Detected: ${
-            mockPrediction.prediction
-          } with ${(mockPrediction.confidence * 100).toFixed(1)}% confidence.`,
+            response.data.prediction
+          } with ${(response.data.confidence * 100).toFixed(1)}% confidence.`,
           timestamp: new Date(),
         },
       ]);
 
-      if (mockPrediction.confidence > confidenceThreshold) {
+      if (response.data.confidence > confidenceThreshold) {
         showToast("Prediction completed with high confidence", "success");
       } else {
         showToast("Prediction completed with moderate confidence", "warning");
@@ -244,33 +212,45 @@ export default function PredictPage() {
     }
   };
 
-  const arrhythmiaClasses = [
-    {
-      name: "Normal",
-      color: "bg-emerald-500",
-      description: "Normal sinus rhythm",
-    },
-    {
-      name: "Atrial Fibrillation",
+  const classMeta = {
+    Normal: { color: "bg-emerald-500", description: "Normal ECG pattern" },
+    "Myocardial Infarction": {
       color: "bg-red-500",
-      description: "Irregular heart rhythm",
+      description: "Possible heart muscle damage",
     },
-    {
-      name: "Ventricular Tachycardia",
+    "Abnormal Heartbeat": {
       color: "bg-orange-500",
-      description: "Fast heart rhythm",
+      description: "Irregular rhythm pattern",
     },
-    {
-      name: "Sinus Bradycardia",
-      color: "bg-blue-500",
-      description: "Slow heart rhythm",
+    "History of MI": {
+      color: "bg-amber-500",
+      description: "Indicators of past MI",
     },
-    {
-      name: "Sinus Tachycardia",
-      color: "bg-purple-500",
-      description: "Rapid heart rhythm",
-    },
-  ];
+  };
+
+  const probabilityEntries = prediction
+    ? Object.entries(prediction.probabilities || {}).sort((a, b) => b[1] - a[1])
+    : [];
+
+  const heatmapSrc =
+    prediction?.heatmap_url && prediction.heatmap_url.startsWith("http")
+      ? prediction.heatmap_url
+      : prediction?.heatmap_url
+      ? `${apiBase}${prediction.heatmap_url}`
+      : null;
+
+  const downloadReport = () => {
+    if (!prediction) return;
+    const blob = new Blob([JSON.stringify(prediction, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ecg_report_${prediction.report_id || "report"}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <>
@@ -694,22 +674,22 @@ export default function PredictPage() {
                         </div>
                       </div>
 
-                      {/* ECG Parameters */}
+                      {/* Report Metrics */}
                       <div className="grid grid-cols-3 gap-4 mb-6">
                         <div className="bg-slate-50 dark:bg-slate-700/50 p-3 rounded-lg">
                           <div className="text-sm text-slate-600 dark:text-slate-400">
-                            Heart Rate
+                            Uncertainty
                           </div>
                           <div className="text-xl font-bold text-slate-900 dark:text-white">
-                            {prediction.heart_rate?.toFixed(0) || "--"} BPM
+                            {(prediction.uncertainty * 100).toFixed(1)}%
                           </div>
                         </div>
                         <div className="bg-slate-50 dark:bg-slate-700/50 p-3 rounded-lg">
                           <div className="text-sm text-slate-600 dark:text-slate-400">
-                            QT Interval
+                            Triage Level
                           </div>
                           <div className="text-xl font-bold text-slate-900 dark:text-white">
-                            {prediction.qt_interval?.toFixed(0) || "--"} ms
+                            {prediction.triage?.level || "--"}
                           </div>
                         </div>
                         <div className="bg-slate-50 dark:bg-slate-700/50 p-3 rounded-lg">
@@ -728,38 +708,99 @@ export default function PredictPage() {
                           Probability Distribution
                         </h3>
                         <div className="space-y-3">
-                          {arrhythmiaClasses.map((cls) => (
-                            <div key={cls.name} className="space-y-1">
-                              <div className="flex justify-between text-sm">
-                                <div>
-                                  <span className="text-slate-700 dark:text-slate-300">
-                                    {cls.name}
-                                  </span>
-                                  <span className="text-xs text-slate-500 dark:text-slate-400 ml-2">
-                                    {cls.description}
+                          {probabilityEntries.map(([name, value]) => {
+                            const meta = classMeta[name] || {
+                              color: "bg-slate-400",
+                              description: "ECG classification",
+                            };
+                            return (
+                              <div key={name} className="space-y-1">
+                                <div className="flex justify-between text-sm">
+                                  <div>
+                                    <span className="text-slate-700 dark:text-slate-300">
+                                      {name}
+                                    </span>
+                                    <span className="text-xs text-slate-500 dark:text-slate-400 ml-2">
+                                      {meta.description}
+                                    </span>
+                                  </div>
+                                  <span className="font-semibold">
+                                    {(value * 100).toFixed(1)}%
                                   </span>
                                 </div>
-                                <span className="font-semibold">
-                                  {(
-                                    (prediction.probabilities[cls.name] || 0) *
-                                    100
-                                  ).toFixed(1)}
-                                  %
-                                </span>
+                                <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                                  <div
+                                    className={`h-full ${meta.color} rounded-full transition-all duration-500`}
+                                    style={{ width: `${value * 100}%` }}
+                                  />
+                                </div>
                               </div>
-                              <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                                <div
-                                  className={`h-full ${cls.color} rounded-full transition-all duration-500`}
-                                  style={{
-                                    width: `${
-                                      (prediction.probabilities[cls.name] ||
-                                        0) * 100
-                                    }%`,
-                                  }}
-                                />
-                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Explainability & Triage */}
+                      <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-5 mb-6 border border-slate-200 dark:border-slate-600">
+                        <div className="flex items-center justify-between mb-4">
+                          <h3 className="font-semibold text-slate-900 dark:text-white">
+                            Explainability & Triage Report
+                          </h3>
+                          <span
+                            className={`px-3 py-1 rounded-full text-xs font-bold ${
+                              prediction.triage?.level === "RED"
+                                ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300"
+                                : prediction.triage?.level === "AMBER"
+                                ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
+                                : "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                            }`}
+                          >
+                            {prediction.triage?.level || "UNKNOWN"}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                          <div>
+                            <p className="text-sm text-slate-600 dark:text-slate-300 mb-3">
+                              {prediction.clinician_summary}
+                            </p>
+                            <div className="bg-white dark:bg-slate-800 rounded-lg p-3 border border-slate-200 dark:border-slate-700">
+                              <p className="text-sm font-semibold text-slate-900 dark:text-white mb-1">
+                                Patient Summary
+                              </p>
+                              <p className="text-sm text-slate-600 dark:text-slate-300">
+                                {prediction.patient_summary}
+                              </p>
                             </div>
-                          ))}
+                            <div className="flex items-center gap-3 mt-4">
+                              <button
+                                onClick={downloadReport}
+                                className="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200 transition-colors"
+                              >
+                                Download Report
+                              </button>
+                              <span className="text-xs text-slate-500 dark:text-slate-400">
+                                Report ID: {prediction.report_id}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="bg-white dark:bg-slate-800 rounded-lg p-3 border border-slate-200 dark:border-slate-700">
+                            <p className="text-sm font-semibold text-slate-900 dark:text-white mb-2">
+                              Heatmap Explanation
+                            </p>
+                            {heatmapSrc ? (
+                              <img
+                                src={heatmapSrc}
+                                alt="ECG Heatmap"
+                                className="w-full h-48 object-contain rounded-md"
+                              />
+                            ) : (
+                              <div className="h-48 flex items-center justify-center text-sm text-slate-500 dark:text-slate-400">
+                                Heatmap unavailable
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
 

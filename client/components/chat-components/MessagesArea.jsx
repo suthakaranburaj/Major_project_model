@@ -11,15 +11,14 @@ export default function MessagesArea({
   if (chats?.length === 0) {
     return <EmptyState setMessage={setMessage} />;
   }
-  console.log(chats, "test");
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="space-y-6 p-4">
+      <div className="space-y-6 p-6">
         {chats?.map((chat, index) => (
           // {console.log(chat,test)}
           <MessageBubble
-            key={index}
-            chat={chat.message}
+            key={chat._id || index}
+            chat={chat}
             formatTime={formatTime}
           />
         ))}

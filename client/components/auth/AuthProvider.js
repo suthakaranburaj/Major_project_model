@@ -13,8 +13,16 @@ import {
 const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const cached = localStorage.getItem("user");
+      return cached ? JSON.parse(cached) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
 
   // Initialize auth state on mount
@@ -25,7 +33,9 @@ export function AuthProvider({ children }) {
   // Check authentication status
   const checkAuth = async () => {
     try {
-      setLoading(true);
+      if (!user) {
+        setLoading(true);
+      }
       const response = await getCurrentUser();
 
       if (response.data) {

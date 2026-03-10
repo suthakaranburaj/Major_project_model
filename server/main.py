@@ -4,6 +4,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 import logging
+import os
+from fastapi.staticfiles import StaticFiles
 
 from app.api.routes.predict import router as predict_router
 from app.api.routes.users import router as users_router
@@ -144,6 +146,13 @@ app = FastAPI(
     redoc_url="/redoc"
 )
 
+# Serve static assets (explainability reports)
+public_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "public"))
+reports_dir = os.path.join(public_dir, "reports")
+os.makedirs(reports_dir, exist_ok=True)
+app.mount("/static", StaticFiles(directory=public_dir), name="static")
+app.mount("/reports", StaticFiles(directory=reports_dir), name="reports")
+
 # Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
@@ -155,7 +164,7 @@ app.add_middleware(
 )
 
 # Add auth middleware
-# app.middleware("http")(auth_middleware)
+app.middleware("http")(auth_middleware)
 
 # Include routers
 app.include_router(users_router)

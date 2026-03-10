@@ -93,3 +93,15 @@ def predict_ecg(image_path, model):
     logger.info(f"Prediction results: {predictions[0]}")
     logger.info(f"Predicted class: {predicted_class}, confidence: {confidence}")
     return CLASS_NAMES[predicted_class], float(confidence)
+
+def predict_ecg_with_probs(image_path, model):
+    """Return prediction, confidence, and full probability distribution."""
+    processed_img = preprocess_image(image_path)
+    logger.info("Making prediction with probabilities...")
+    predictions = model.predict(processed_img)
+    probs = predictions[0].astype(float)
+    predicted_class = int(np.argmax(probs))
+    confidence = float(np.max(probs))
+    logger.info(f"Prediction results: {probs}")
+    logger.info(f"Predicted class: {predicted_class}, confidence: {confidence}")
+    return CLASS_NAMES[predicted_class], confidence, probs.tolist()

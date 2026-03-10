@@ -7,8 +7,18 @@ import os
 from fastapi import HTTPException
 from app.db.mongodb import mongodb
 from app.core import globals                       # <-- import the module, not the value
-from app.api.controllers.predict_controller import predict
-from app.ml.predict import load_model
+from app.ml.predict import load_model, predict_ecg_with_probs, preprocess_image, CLASS_NAMES
+from app.ml.explainability import (
+    generate_gradcam_heatmap,
+    overlay_heatmap_on_image,
+    save_heatmap_image,
+    calculate_uncertainty,
+    triage_decision,
+    build_summaries,
+)
+from app.core.config import settings
+import cv2
+import uuid
 import logging
 
 logger = logging.getLogger(__name__)
@@ -45,27 +55,58 @@ class MessagesController:
                 temp_image_path = tmp_file.name
             
             try:
-                # Use the predict_controller's logic
-                if ML_MODEL:
-                    from app.ml.predict import predict_ecg
-                    predicted_class, confidence = predict_ecg(temp_image_path, ML_MODEL)
-                    return {
-                        "class": predicted_class,
-                        "confidence": float(confidence),
-                        "has_prediction": True
-                    }
-                else:
-                    # Fallback to predict controller
-                    from app.ml.predict import load_model, predict_ecg
-                    model = load_model()
-                    predicted_class, confidence = predict_ecg(temp_image_path, model)
-                    return {
-                        "class": predicted_class,
-                        "confidence": float(confidence),
-                        "has_prediction": True
-                    }
+                model = ML_MODEL or load_model()
+                prediction, confidence, probs = predict_ecg_with_probs(
+                    temp_image_path, model
+                )
+                probabilities = {
+                    CLASS_NAMES[i]: float(probs[i]) for i in range(len(CLASS_NAMES))
+                }
+
+                uncertainty = calculate_uncertainty(probs)
+                triage = triage_decision(prediction, confidence, 0.7)
+                summaries = build_summaries(prediction, confidence, triage, lang="en")
+                recommendations = []
+                if confidence < 0.7:
+                    recommendations.append(
+                        "Low confidence - consider repeating ECG or expert review."
+                    )
+                if prediction.lower() != "normal":
+                    recommendations.append(
+                        "Consult a cardiologist for clinical confirmation."
+                    )
+                recommendations.append("Explainability report generated.")
+
+                # Explainability: Grad-CAM heatmap
+                img_array = preprocess_image(temp_image_path)
+                heatmap = generate_gradcam_heatmap(model, img_array)
+                image_bgr = cv2.imread(temp_image_path)
+                if image_bgr is None:
+                    raise ValueError("Failed to read image for heatmap.")
+                image_bgr = cv2.resize(image_bgr, settings.IMG_SIZE)
+                overlay = overlay_heatmap_on_image(heatmap, image_bgr)
+
+                server_root = os.path.abspath(
+                    os.path.join(os.path.dirname(__file__), "..", "..", "..", "..")
+                )
+                report_dir = os.path.join(server_root, "public", "reports")
+                heatmap_path = save_heatmap_image(overlay, report_dir, prefix="ecg_xai")
+                heatmap_url = f"/static/reports/{os.path.basename(heatmap_path)}"
+
+                return {
+                    "class": prediction,
+                    "confidence": float(confidence),
+                    "probabilities": probabilities,
+                    "uncertainty": uncertainty,
+                    "triage": triage,
+                    "recommendations": recommendations,
+                    "heatmap_url": heatmap_url,
+                    "clinician_summary": summaries["clinician_summary"],
+                    "patient_summary": summaries["patient_summary"],
+                    "report_id": uuid.uuid4().hex,
+                    "has_prediction": True,
+                }
             finally:
-                # Clean up temp file
                 os.unlink(temp_image_path)
                 
         except Exception as e:

@@ -29,6 +29,12 @@ export function ThemeProvider({ children, ...props }) {
       root.classList.add(theme);
       setResolvedTheme(theme);
     }
+
+    try {
+      localStorage.setItem("theme", theme);
+    } catch (error) {
+      console.error("Failed to persist theme:", error);
+    }
   }, [theme]);
 
   const value = {

@@ -34,9 +34,12 @@ async def list_sessions(request: Request, limit: int = 50, skip: int = 0):
             sid = str(sid)
         except Exception:
             sid = sid
+        metadata = s.get("metadata", {}) or {}
+        title = metadata.get("title") or "New Chat"
         out.append({
             "_id": sid,
-            "metadata": s.get("metadata", {}),
+            "title": title,
+            "metadata": metadata,
             "created_at": s.get("created_at"),
             "last_active": s.get("last_active"),
         })
@@ -194,6 +197,21 @@ async def send_query(
         prediction = result.get("prediction")
         if prediction:
             response_data["prediction"] = prediction
+            analysis = {
+                "condition": prediction.get("class"),
+                "confidence": prediction.get("confidence"),
+                "confidence_label": "High"
+                if (prediction.get("confidence") or 0) >= 0.8
+                else "Moderate",
+                "triage": prediction.get("triage"),
+                "uncertainty": prediction.get("uncertainty"),
+                "heatmap_url": prediction.get("heatmap_url"),
+                "clinician_summary": prediction.get("clinician_summary"),
+                "patient_summary": prediction.get("patient_summary"),
+                "recommendations": prediction.get("recommendations") or [],
+                "report_id": prediction.get("report_id"),
+            }
+            response_data["analysis"] = analysis
             
             # For backward compatibility, also include condition and confidence
             if prediction.get("has_prediction"):

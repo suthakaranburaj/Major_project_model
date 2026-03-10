@@ -83,14 +83,7 @@ async function apiSearch(query, options = {}) {
 
 export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
   const [sections, setSections] = useState([]);
-  const [currentSection, setCurrentSection] = useState({
-    _id: "68e1db48c9f44032e3acc7a9",
-    title: "New Chat",
-    user: "68e2bb06e98cb3c9e9479221",
-    createdAt: "2025-10-05T02:43:20.076Z",
-    updatedAt: "2025-10-05T02:45:36.954Z",
-    __v: 0,
-  });
+  const [currentSection, setCurrentSection] = useState(null);
   const [chats, setChats] = useState([]);
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -182,7 +175,14 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
     setIsLoadingSections(true);
     try {
       const response = await getSections();
-      setSections(response.data.data);
+      const list = response.data?.data || [];
+      setSections(list);
+      const hasCurrent =
+        currentSection &&
+        list.some((section) => section._id === currentSection._id);
+      if (list.length > 0 && (!currentSection || !hasCurrent)) {
+        await selectSection(list[0]);
+      }
     } catch (error) {
       console.error("Error loading sections:", error);
     } finally {
@@ -199,9 +199,9 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
       // showToast("This feature is not for public use!")
       // return;
       const response = await createSection();
-      console.log(response, "foiewhofi");
-      setSections((prev) => [response.data, ...prev]);
-      setCurrentSection(response.data);
+      const newSection = response.data;
+      setSections((prev) => [newSection, ...prev]);
+      setCurrentSection(newSection);
       setChats([]);
     } catch (error) {
       console.error("Error creating section:", error);
@@ -277,19 +277,39 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
         }
       }
 
-      const searchRes = await sendMessage(currentSection._id, {
-        text: messageToSend,
-        image: imageBase64, // Pass base64 string
-      });
+    const searchRes = await sendMessage(sectionToUse._id, {
+      text: messageToSend,
+      image: imageBase64, // Pass base64 string
+    });
 
-      console.log("API Response:", searchRes);
+    console.log("API Response:", searchRes);
 
-      const aiMessage = {
-        _id: Date.now() + "-ai",
-        message: searchRes || "",
-        isUser: false,
-        createdAt: new Date(),
-      };
+    const analysis = searchRes?.analysis || null;
+    const fallbackPrediction =
+      !searchRes?.prediction && analysis
+        ? {
+            class: analysis.condition,
+            confidence: analysis.confidence,
+            triage: analysis.triage,
+            uncertainty: analysis.uncertainty,
+            heatmap_url: analysis.heatmap_url,
+            clinician_summary: analysis.clinician_summary,
+            patient_summary: analysis.patient_summary,
+            recommendations: analysis.recommendations,
+            report_id: analysis.report_id,
+            has_prediction: true,
+          }
+        : null;
+
+    const aiMessage = {
+      _id: Date.now() + "-ai",
+      message: searchRes?.reply || "",
+      reply: searchRes?.reply || "",
+      prediction: searchRes?.prediction || fallbackPrediction || null,
+      analysis,
+      isUser: false,
+      createdAt: new Date(),
+    };
       setChats((prev) => [...prev, aiMessage]);
     } catch (error) {
       console.error("Error sending message:", error);
@@ -393,7 +413,7 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
   };
 
   return (
-    <div className="flex h-screen bg-white dark:bg-slate-900">
+    <div className="flex h-screen bg-gradient-to-b from-slate-50 to-white dark:from-slate-950 dark:to-slate-900">
       {/* Sidebar */}
       <Sidebar
         isSidebarOpen={isSidebarOpen}
@@ -444,7 +464,7 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
         )}
 
         {/* Messages Area */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto bg-[radial-gradient(60rem_60rem_at_50%_-10%,_rgba(16,185,129,0.08),_transparent_60%)] dark:bg-[radial-gradient(60rem_60rem_at_50%_-10%,_rgba(16,185,129,0.12),_transparent_60%)]">
           <MessagesArea
             chats={chats}
             isLoading={isLoading}

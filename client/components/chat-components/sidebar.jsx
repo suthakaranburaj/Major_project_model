@@ -27,7 +27,7 @@ export default function Sidebar({
         isSidebarOpen ? "w-80" : "w-0"
       } transition-all duration-300 ease-out overflow-hidden md:relative absolute z-20 h-[100vh]`}
     >
-      <div className="w-80 bg-slate-50 dark:bg-slate-800 flex flex-col h-full">
+      <div className="w-80 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-xl border-r border-slate-200/60 dark:border-slate-800/60 flex flex-col h-full shadow-xl shadow-slate-900/5">
         <SidebarHeader
           onClickBack={onClickBack}
           createNewSection={createNewSection}

@@ -6,6 +6,7 @@ import { Send } from "lucide-react";
 
 import { ChatInterface } from "@/components/chat-components/index";
 import AuthRequired from "@/components/auth/AuthRequired";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 // Animation variants
 const FADE_IN_VARIANTS = {
@@ -133,29 +134,14 @@ const ChatSkeleton = () => {
 
 export default function ChatPage() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-
-  // Check authentication status on mount
-  useEffect(() => {
-    const checkAuth = () => {
-      if (typeof window !== "undefined") {
-        const token = localStorage.getItem("refresh_token");
-        setIsAuthenticated(!!token);
-      }
-      setIsLoading(false);
-    };
-
-    // Simulate a slight delay for better UX
-    const timer = setTimeout(checkAuth, 1200);
-    return () => clearTimeout(timer);
-  }, []);
+  const { user, loading } = useAuth();
+  const isAuthenticated = !!user;
 
   return (
     <div className="min-h-screen bg-white dark:bg-slate-900">
       <AnimatePresence mode="wait">
         {/* 1. Skeleton loader while checking authentication */}
-        {isLoading && (
+        {loading && (
           <motion.div
             key="skeleton"
             variants={FADE_IN_VARIANTS}
@@ -169,7 +155,7 @@ export default function ChatPage() {
         )}
 
         {/* 2. Show AuthRequired if not authenticated */}
-        {/* {!isLoading && !isAuthenticated && (
+        {!loading && !isAuthenticated && (
           <motion.div
             key="auth-required"
             variants={FADE_IN_VARIANTS}
@@ -180,10 +166,10 @@ export default function ChatPage() {
           >
             <AuthRequired />
           </motion.div>
-        )} */}
+        )}
 
         {/* 3. Render chat interface if authenticated */}
-        {/* {!isLoading && isAuthenticated && ( */}
+        {!loading && isAuthenticated && (
           <motion.div
             key="chat-interface"
             variants={FADE_IN_VARIANTS}
@@ -197,7 +183,7 @@ export default function ChatPage() {
               setIsSidebarOpen={setIsSidebarOpen}
             />
           </motion.div>
-        {/* )} */}
+        )}
       </AnimatePresence>
     </div>
   );

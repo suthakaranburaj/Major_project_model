@@ -19,14 +19,16 @@ export default function SectionItem({
     <div
       className={`group relative flex items-center p-2 rounded-lg cursor-pointer transition-all duration-200 ${
         currentSection?._id === section?._id
-          ? "bg-emerald-50 dark:bg-emerald-500/10"
-          : "hover:bg-slate-100 dark:hover:bg-slate-700/50"
+          ? "bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/60 dark:border-emerald-800/60"
+          : "hover:bg-slate-100 dark:hover:bg-slate-800/60"
       }`}
       onClick={() => onSelectSection(section)}
       onMouseEnter={() => setHoveredSection(section?._id)}
       onMouseLeave={() => setHoveredSection(null)}
     >
-      <MessageSquare className="w-4 h-4 mr-3 text-slate-400 shrink-0" />
+      <div className="w-9 h-9 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center mr-3 shrink-0">
+        <MessageSquare className="w-4 h-4 text-slate-500" />
+      </div>
 
       {editingSection === section?._id ? (
         <input
@@ -46,7 +48,7 @@ export default function SectionItem({
         />
       ) : (
         <div className="flex-1 min-w-0">
-          <div className="text-sm text-slate-900 dark:text-slate-100 truncate">
+          <div className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
             {section?.title == null ? "New Chat" : section?.title}
           </div>
           {section?.updatedAt && (
