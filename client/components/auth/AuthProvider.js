@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   registerUser,
@@ -24,6 +24,7 @@ export function AuthProvider({ children }) {
   });
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const authRequestId = useRef(0);
 
   // Initialize auth state on mount
   useEffect(() => {
@@ -32,6 +33,7 @@ export function AuthProvider({ children }) {
 
   // Check authentication status
   const checkAuth = async () => {
+    const requestId = (authRequestId.current += 1);
     try {
       if (!user) {
         setLoading(true);
@@ -52,21 +54,31 @@ export function AuthProvider({ children }) {
               setUser(userResponse.data);
               localStorage.setItem("user", JSON.stringify(userResponse.data));
             } else {
-              clearAuthData();
+              if (requestId === authRequestId.current) {
+                clearAuthData();
+              }
             }
           } else {
-            clearAuthData();
+            if (requestId === authRequestId.current) {
+              clearAuthData();
+            }
           }
         } catch (refreshError) {
           console.error("Token refresh failed:", refreshError);
-          clearAuthData();
+          if (requestId === authRequestId.current) {
+            clearAuthData();
+          }
         }
       }
     } catch (error) {
       console.error("Auth check failed:", error);
-      clearAuthData();
+      if (requestId === authRequestId.current) {
+        clearAuthData();
+      }
     } finally {
-      setLoading(false);
+      if (requestId === authRequestId.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -79,6 +91,7 @@ export function AuthProvider({ children }) {
   // Login function
   const login = async (email, password) => {
     try {
+      authRequestId.current += 1;
       setLoading(true);
       const response = await loginUser({ email, password });
 
@@ -107,6 +120,7 @@ export function AuthProvider({ children }) {
   // Google login function
   const googleLogin = async (googleToken) => {
     try {
+      authRequestId.current += 1;
       setLoading(true);
       const response = await loginUser({ googleToken });
 
@@ -135,6 +149,7 @@ export function AuthProvider({ children }) {
   // Register function
   const register = async (userData) => {
     try {
+      authRequestId.current += 1;
       setLoading(true);
       const response = await registerUser(userData);
 

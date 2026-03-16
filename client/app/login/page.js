@@ -15,7 +15,6 @@ import {
   AlertCircle,
   User,
 } from "lucide-react";
-import { loginUser } from "@/services/auth/authServices";
 import { useGoogleLogin } from "@react-oauth/google";
 import { useAuth } from "@/components/auth/AuthProvider";
 
@@ -40,7 +39,7 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const router = useRouter();
-  const { login } = useAuth();
+  const { login, googleLogin } = useAuth();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -80,10 +79,8 @@ export default function LoginPage() {
     setIsLoading(true);
     setError("");
     try {
-      const result = await loginUser({ googleToken: response.access_token });
-      if (result.data) {
-        // Store user in localStorage (cookies are handled automatically)
-        localStorage.setItem("user", JSON.stringify(result.data.user));
+      const result = await googleLogin(response.access_token);
+      if (result.success) {
         router.push("/");
       } else {
         setError(result.error || "Google login failed");
@@ -100,7 +97,7 @@ export default function LoginPage() {
     setError("Google sign-in failed. Please try again.");
   };
 
-  const googleLogin = useGoogleLogin({
+  const googleLoginHandler = useGoogleLogin({
     onSuccess: handleGoogleSuccess,
     onError: handleGoogleError,
     flow: "implicit",
@@ -258,7 +255,7 @@ export default function LoginPage() {
           {/* Social Login */}
           <div className="mt-6">
             <button
-              onClick={() => googleLogin()}
+              onClick={() => googleLoginHandler()}
               className="w-full inline-flex justify-center items-center py-2.5 px-4 rounded-lg shadow-sm bg-white dark:bg-slate-800 text-sm font-medium text-slate-600 dark:text-slate-300 ring-1 ring-inset ring-slate-900/10 dark:ring-slate-100/10 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors duration-200"
             >
               <svg className="w-5 h-5 mr-3" viewBox="0 0 24 24">
