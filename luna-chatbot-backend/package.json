@@ -23,7 +23,7 @@
     "google-auth-library": "^10.4.0",
     "jsonwebtoken": "^9.0.2",
     "mammoth": "^1.11.0",
-    "mongoose": "^8.12.1",
+    "mongoose": "^8.23.0",
     "multer": "^2.0.2",
     "node-fetch": "^3.3.2",
     "openai": "^5.22.0",
