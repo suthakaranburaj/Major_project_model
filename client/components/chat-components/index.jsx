@@ -93,6 +93,10 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
   const [hoveredSection, setHoveredSection] = useState(null);
   const [isListening, setIsListening] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState([]);
+  const [includeWebSearch, setIncludeWebSearch] = useState(false);
+  const [includeYouTube, setIncludeYouTube] = useState(false);
+  const [includeEcgUpload, setIncludeEcgUpload] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
 
   const messagesEndRef = useRef(null);
   const recognitionRef = useRef(null);
@@ -100,6 +104,9 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
   const router = useRouter();
 
   const { showToast } = useToast();
+
+  const LUNA_API_BASE =
+    process.env.NEXT_PUBLIC_LUNA_API_URL || "http://localhost:5001";
 
   useEffect(() => {
     const init = async () => {
@@ -164,6 +171,23 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
   }, []);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    setIsOnline(navigator.onLine);
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => {
+      setIsOnline(false);
+      setIncludeWebSearch(false);
+      setIncludeYouTube(false);
+    };
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
+  useEffect(() => {
     scrollToBottom();
   }, [chats]);
 
@@ -224,6 +248,11 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
 
     let sectionToUse = currentSection;
 
+    if (includeEcgUpload && selectedFiles.length === 0) {
+      showToast("Please upload an ECG image before sending");
+      return;
+    }
+
     if (!currentSection) {
       try {
         const title = message.substring(0, 30) || "Files upload";
@@ -252,6 +281,8 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
 
     try {
       let imageBase64 = null;
+      const shouldUseEcg =
+        includeEcgUpload && selectedFiles && selectedFiles.length > 0;
 
       // Convert the first image file to base64
       if (selectedFiles.length > 0) {
@@ -270,47 +301,149 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
             reader.readAsDataURL(file);
           });
         } else {
-          // If it's not an image, show error
-          showToast("Only image files are supported for direct upload");
-          setIsLoading(false);
-          return;
+          if (shouldUseEcg) {
+            showToast("Please upload an ECG image (PNG/JPG)");
+            setIsLoading(false);
+            return;
+          }
         }
       }
 
-    const searchRes = await sendMessage(sectionToUse._id, {
-      text: messageToSend,
-      image: imageBase64, // Pass base64 string
-    });
+      const searchRes = await sendMessage(sectionToUse._id, {
+        text: messageToSend,
+        image: imageBase64, // Pass base64 string
+      });
 
-    console.log("API Response:", searchRes);
+      console.log("API Response:", searchRes);
 
-    const analysis = searchRes?.analysis || null;
-    const fallbackPrediction =
-      !searchRes?.prediction && analysis
-        ? {
-            class: analysis.condition,
-            confidence: analysis.confidence,
-            triage: analysis.triage,
-            uncertainty: analysis.uncertainty,
-            heatmap_url: analysis.heatmap_url,
-            clinician_summary: analysis.clinician_summary,
-            patient_summary: analysis.patient_summary,
-            recommendations: analysis.recommendations,
-            report_id: analysis.report_id,
-            has_prediction: true,
-          }
-        : null;
+      const analysis = searchRes?.analysis || null;
+      const fallbackPrediction =
+        !searchRes?.prediction && analysis
+          ? {
+              class: analysis.condition,
+              confidence: analysis.confidence,
+              triage: analysis.triage,
+              uncertainty: analysis.uncertainty,
+              heatmap_url: analysis.heatmap_url,
+              clinician_summary: analysis.clinician_summary,
+              patient_summary: analysis.patient_summary,
+              recommendations: analysis.recommendations,
+              report_id: analysis.report_id,
+              has_prediction: true,
+            }
+          : null;
 
-    const aiMessage = {
-      _id: Date.now() + "-ai",
-      message: searchRes?.reply || "",
-      reply: searchRes?.reply || "",
-      prediction: searchRes?.prediction || fallbackPrediction || null,
-      analysis,
-      isUser: false,
-      createdAt: new Date(),
-    };
+      const aiMessageId = Date.now() + "-ai";
+      const aiMessage = {
+        _id: aiMessageId,
+        message: searchRes?.reply || "",
+        reply: searchRes?.reply || "",
+        prediction: searchRes?.prediction || fallbackPrediction || null,
+        analysis,
+        isUser: false,
+        createdAt: new Date(),
+        webSources: [],
+        webSummary: "",
+        youtubeVideos: [],
+      };
+
       setChats((prev) => [...prev, aiMessage]);
+
+      if (isOnline && (includeWebSearch || includeYouTube)) {
+        const predictedCondition =
+          searchRes?.prediction?.class || analysis?.condition || "";
+        const baseQuery =
+          messageToSend?.trim() ||
+          (predictedCondition ? `ECG ${predictedCondition}` : "ECG analysis");
+        const searchQuery = predictedCondition
+          ? `${baseQuery} ${predictedCondition} explanation`
+          : baseQuery;
+
+        const webSearchPromise = includeWebSearch
+          ? fetch(`${LUNA_API_BASE}/api/chat`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                prompt: searchQuery,
+                options: {
+                  includeSearch: true,
+                  includeImageSearch: false,
+                },
+              }),
+            })
+          : null;
+
+        const youtubePromise = includeYouTube
+          ? fetch(`${LUNA_API_BASE}/api/youtube/youtube/search`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                query: searchQuery,
+                maxResults: 5,
+                order: "relevance",
+              }),
+            })
+          : null;
+
+        const [webResult, youtubeResult] = await Promise.allSettled([
+          webSearchPromise,
+          youtubePromise,
+        ]);
+
+        let webSources = [];
+        let webSummary = "";
+        if (webResult?.status === "fulfilled" && webResult.value) {
+          try {
+            const webJson = await webResult.value.json();
+            const rawSources = webJson?.sources || [];
+            webSummary = webJson?.content || "";
+            webSources = Array.isArray(rawSources)
+              ? rawSources.map((source) => {
+                  if (typeof source === "string") {
+                    return { url: source, title: source };
+                  }
+                  return {
+                    url: source.url || source.link || "",
+                    title: source.title || source.name || source.url || "Source",
+                  };
+                })
+              : [];
+          } catch (error) {
+            console.error("Failed to parse web search response:", error);
+          }
+        }
+
+        let youtubeVideos = [];
+        if (youtubeResult?.status === "fulfilled" && youtubeResult.value) {
+          try {
+            const youtubeJson = await youtubeResult.value.json();
+            youtubeVideos = Array.isArray(youtubeJson?.results)
+              ? youtubeJson.results
+              : [];
+          } catch (error) {
+            console.error("Failed to parse YouTube response:", error);
+          }
+        }
+
+        if (webSources.length > 0 || youtubeVideos.length > 0 || webSummary) {
+          setChats((prev) =>
+            prev.map((msg) =>
+              msg._id === aiMessageId
+                ? {
+                    ...msg,
+                    webSources,
+                    webSummary,
+                    youtubeVideos,
+                  }
+                : msg
+            )
+          );
+        }
+      }
     } catch (error) {
       console.error("Error sending message:", error);
       showToast("Failed to send message");
@@ -449,6 +582,7 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
           currentSection={currentSection}
           isSidebarOpen={isSidebarOpen}
           setIsSidebarOpen={setIsSidebarOpen}
+          isOnline={isOnline}
         />
 
         {/* Toggle sidebar button for desktop when sidebar is closed */}
@@ -485,6 +619,13 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
           toggleSpeechRecognition={toggleSpeechRecognition}
           selectedFiles={selectedFiles}
           setSelectedFiles={setSelectedFiles}
+          includeWebSearch={includeWebSearch}
+          setIncludeWebSearch={setIncludeWebSearch}
+          includeYouTube={includeYouTube}
+          setIncludeYouTube={setIncludeYouTube}
+          includeEcgUpload={includeEcgUpload}
+          setIncludeEcgUpload={setIncludeEcgUpload}
+          isOnline={isOnline}
         />
       </div>
     </div>

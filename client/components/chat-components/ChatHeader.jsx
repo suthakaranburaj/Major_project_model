@@ -1,9 +1,17 @@
-import { Menu, MoreHorizontal, Bot, ShieldCheck } from "lucide-react";
+import {
+  Menu,
+  MoreHorizontal,
+  Bot,
+  ShieldCheck,
+  Wifi,
+  WifiOff,
+} from "lucide-react";
 
 export default function ChatHeader({
   currentSection,
   isSidebarOpen,
   setIsSidebarOpen,
+  isOnline,
 }) {
   if (!currentSection) return null;
 
@@ -27,6 +35,11 @@ export default function ChatHeader({
             <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
               Privacy-preserving analysis
+              {isOnline ? (
+                <Wifi className="w-3.5 h-3.5 text-emerald-500" />
+              ) : (
+                <WifiOff className="w-3.5 h-3.5 text-amber-500" />
+              )}
             </div>
           </div>
         </div>

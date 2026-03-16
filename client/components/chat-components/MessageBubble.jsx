@@ -1,5 +1,13 @@
 import ReactMarkdown from "react-markdown";
-import { User, Bot, Volume2, AlertCircle, Activity } from "lucide-react";
+import {
+  User,
+  Bot,
+  Volume2,
+  AlertCircle,
+  Activity,
+  Globe,
+  Youtube,
+} from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 
 export default function MessageBubble({ chat, formatTime }) {
@@ -82,6 +90,11 @@ export default function MessageBubble({ chat, formatTime }) {
     !chat.prediction.heatmap_url.startsWith("http")
       ? `${apiBase}${chat.prediction.heatmap_url}`
       : chat.prediction?.heatmap_url;
+  const webSources = Array.isArray(chat.webSources) ? chat.webSources : [];
+  const normalizedWebSources = webSources.filter((source) => source?.url);
+  const youtubeVideos = Array.isArray(chat.youtubeVideos)
+    ? chat.youtubeVideos
+    : [];
 
   return (
     <div className="flex justify-start">
@@ -235,6 +248,68 @@ export default function MessageBubble({ chat, formatTime }) {
                     purposes only. Consult qualified healthcare professionals
                     for diagnosis and treatment.
                   </span>
+                </div>
+              </div>
+            )}
+
+            {(chat.webSummary || normalizedWebSources.length > 0) && (
+              <div className="mt-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3">
+                <div className="flex items-center gap-2 mb-2">
+                  <Globe className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                    Web Search
+                  </h4>
+                </div>
+                {chat.webSummary && (
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mb-2">
+                    {chat.webSummary}
+                  </p>
+                )}
+                {normalizedWebSources.length > 0 && (
+                  <div className="space-y-1">
+                    {normalizedWebSources.slice(0, 5).map((source, idx) => (
+                      <a
+                        key={`${source.url || "source"}-${idx}`}
+                        href={source.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block text-xs text-emerald-700 dark:text-emerald-300 hover:underline truncate"
+                      >
+                        {source.title || source.url}
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {youtubeVideos.length > 0 && (
+              <div className="mt-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3">
+                <div className="flex items-center gap-2 mb-2">
+                  <Youtube className="w-4 h-4 text-red-500" />
+                  <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                    YouTube Results
+                  </h4>
+                </div>
+                <div className="space-y-2">
+                  {youtubeVideos.slice(0, 4).map((video, idx) => (
+                    <a
+                      key={`${video.videoId || "yt"}-${idx}`}
+                      href={video.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center gap-3 text-xs text-slate-700 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-300"
+                    >
+                      {video.thumbnails?.default?.url && (
+                        <img
+                          src={video.thumbnails.default.url}
+                          alt={video.title || "YouTube video"}
+                          className="w-12 h-9 rounded object-cover"
+                        />
+                      )}
+                      <span className="line-clamp-2">{video.title}</span>
+                    </a>
+                  ))}
                 </div>
               </div>
             )}

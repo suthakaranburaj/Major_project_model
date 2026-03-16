@@ -1,6 +1,17 @@
 // InputArea.jsx - Updated with Google Drive integration
 import { useRef, useEffect, useState } from "react";
-import { Paperclip, Mic, Send, Loader2, Cloud, LogOut } from "lucide-react";
+import {
+  Paperclip,
+  Mic,
+  Send,
+  Loader2,
+  Cloud,
+  LogOut,
+  Youtube,
+  Search,
+  Activity,
+  WifiOff,
+} from "lucide-react";
 import FileUpload from "./FileUpload";
 
 export default function InputArea({
@@ -13,6 +24,13 @@ export default function InputArea({
   toggleSpeechRecognition,
   selectedFiles,
   setSelectedFiles,
+  includeWebSearch,
+  setIncludeWebSearch,
+  includeYouTube,
+  setIncludeYouTube,
+  includeEcgUpload,
+  setIncludeEcgUpload,
+  isOnline,
 }) {
   const textareaRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -30,7 +48,16 @@ export default function InputArea({
   const handleFileUpload = (e) => {
     const files = Array.from(e.target.files);
     if (files.length > 0) {
-      setSelectedFiles((prevFiles) => [...prevFiles, ...files]);
+      if (includeEcgUpload) {
+        const imageFile = files.find((file) =>
+          file.type?.startsWith("image/")
+        );
+        if (imageFile) {
+          setSelectedFiles([imageFile]);
+        }
+      } else {
+        setSelectedFiles((prevFiles) => [...prevFiles, ...files]);
+      }
     }
     e.target.value = null;
   };
@@ -189,18 +216,68 @@ export default function InputArea({
             selectedFiles={selectedFiles}
             setSelectedFiles={setSelectedFiles}
           />
+          <div className="flex flex-wrap items-center gap-2 mb-3">
+            <button
+              type="button"
+              onClick={() => setIncludeWebSearch(!includeWebSearch)}
+              disabled={!isOnline}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                includeWebSearch
+                  ? "bg-emerald-600 text-white border-emerald-600"
+                  : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400"
+              } ${!isOnline ? "opacity-50 cursor-not-allowed" : ""}`}
+              title="Toggle web search"
+            >
+              <Search className="w-3.5 h-3.5" />
+              Web search
+            </button>
+            <button
+              type="button"
+              onClick={() => setIncludeYouTube(!includeYouTube)}
+              disabled={!isOnline}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                includeYouTube
+                  ? "bg-emerald-600 text-white border-emerald-600"
+                  : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400"
+              } ${!isOnline ? "opacity-50 cursor-not-allowed" : ""}`}
+              title="Toggle YouTube search"
+            >
+              <Youtube className="w-3.5 h-3.5" />
+              YouTube
+            </button>
+            <button
+              type="button"
+              onClick={() => setIncludeEcgUpload(!includeEcgUpload)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                includeEcgUpload
+                  ? "bg-emerald-600 text-white border-emerald-600"
+                  : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400"
+              }`}
+              title="ECG image mode"
+            >
+              <Activity className="w-3.5 h-3.5" />
+              ECG upload
+            </button>
+            {!isOnline && (
+              <div className="ml-auto inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
+                <WifiOff className="w-3.5 h-3.5" />
+                Offline mode
+              </div>
+            )}
+          </div>
           <div className="flex items-end space-x-3 p-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm focus-within:border-emerald-400/70 dark:focus-within:border-emerald-500/70 transition-colors">
             <input
               type="file"
               ref={fileInputRef}
               onChange={handleFileUpload}
               className="hidden"
-              multiple
+              accept={includeEcgUpload ? "image/*" : "*/*"}
+              multiple={!includeEcgUpload}
             />
             <button
               onClick={() => fileInputRef.current?.click()}
               className="flex-shrink-0 p-1 text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
-              title="Upload files"
+              title={includeEcgUpload ? "Upload ECG image" : "Upload files"}
             >
               <Paperclip className="w-5 h-5" />
             </button>
@@ -261,7 +338,11 @@ export default function InputArea({
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Ask about an ECG, symptoms, or upload an ECG image..."
+                placeholder={
+                  includeEcgUpload
+                    ? "Upload an ECG image and ask a question..."
+                    : "Ask about an ECG, symptoms, or upload an ECG image..."
+                }
                 className="w-full bg-transparent border-0 resize-none focus:outline-none text-slate-900 dark:text-slate-100 placeholder-slate-500 dark:placeholder-slate-400 text-sm leading-6"
                 rows={1}
                 disabled={isLoading}
