@@ -58,9 +58,11 @@ export const sendMessage = async (sectionId, payload = {}) => {
   console.log(payload);
   const text = payload.message || payload.text || "";
   const image = payload.image || null;
+  const language = payload.language || null;
   const resp = await apiClient.post(`/api/v1/sessions/${sectionId}/query`, {
     text,
     image,
+    language,
   });
   if (resp.data) {
     return resp.data;

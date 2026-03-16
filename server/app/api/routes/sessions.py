@@ -103,6 +103,7 @@ async def send_query(
     session_id: str,
     text: Optional[str] = Form(None),
     image: Optional[UploadFile] = File(None),
+    language: Optional[str] = Form(None),
     body: Optional[Dict[str, Any]] = Body(None, embed=False)
 ):
     """
@@ -117,11 +118,13 @@ async def send_query(
     # Initialize variables
     query_text = ""
     image_data = None
+    language_code = language
     
     # Handle multipart/form-data (file upload)
     if "multipart/form-data" in content_type:
         logger.debug("Processing form-data request")
         query_text = text or ""
+        language_code = language_code or language
         
         if image:
             logger.debug(f"Image file received: {image.filename}, type: {image.content_type}")
@@ -148,6 +151,7 @@ async def send_query(
                 body = {}
         
         query_text = body.get("text") or body.get("message") or ""
+        language_code = body.get("language") or language_code
         image_data = body.get("image")  # Base64 image data from JSON
         
         if image_data:
@@ -180,7 +184,8 @@ async def send_query(
         result = await messages_controller.send_query(
             session_id=session_id,
             text=query_text,
-            image_data=image_data
+            image_data=image_data,
+            language=language_code
         )
         
         logger.debug(f"Message controller result received, prediction: {result.get('prediction')}")

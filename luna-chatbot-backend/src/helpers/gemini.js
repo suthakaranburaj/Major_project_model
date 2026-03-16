@@ -524,22 +524,13 @@ export function buildRequestBody(messages, systemPrompt = null, includeSearch = 
 
   body.tools = [];
 
-  // If search is requested, we prioritize it because combining custom functions
-  // with google_search can sometimes lead to "unsupported" errors even on Pro models.
-  if (includeSearch) {
-    body.tools.push({
-      google_search: {}
-    });
-    console.log(`[buildRequestBody] Enabling google_search (prioritized over function calling)`);
-  } else {
-    // Only add Excalidraw if search is NOT enabled to avoid incompatibility errors
-    body.tools.push({
-      function_declarations: [EXCALIDRAW_FUNCTION_DECLARATION]
-    });
-    console.log(`[buildRequestBody] Enabling function_declarations (Excalidraw)`);
-  }
+  // Disable Google Search grounding to avoid Vertex AI Search usage.
+  body.tools.push({
+    function_declarations: [EXCALIDRAW_FUNCTION_DECLARATION]
+  });
+  console.log(`[buildRequestBody] google_search disabled; using function_declarations only`);
 
-  console.log(`Built request body (search: ${includeSearch}, model: ${MODEL_ID}):`, JSON.stringify(body, null, 2));
+  console.log(`Built request body (search: false, model: ${MODEL_ID}):`, JSON.stringify(body, null, 2));
   return body;
 }
 

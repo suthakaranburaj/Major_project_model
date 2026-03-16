@@ -12,18 +12,21 @@ export default function ChatHeader({
   isSidebarOpen,
   setIsSidebarOpen,
   isOnline,
+  showMenu = true,
 }) {
   if (!currentSection) return null;
 
   return (
     <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200/70 dark:border-slate-800/70 bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl">
       <div className="flex items-center space-x-3">
-        <button
-          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors md:hidden"
-        >
-          <Menu className="w-5 h-5" />
-        </button>
+        {showMenu && (
+          <button
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+            className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors md:hidden"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+        )}
         <div className="flex items-center space-x-2">
           <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-500 to-green-500 flex items-center justify-center shadow-md shadow-emerald-500/20">
             <Bot className="w-4 h-4 text-white" />

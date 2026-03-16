@@ -8,78 +8,13 @@ import MessagesArea from "./MessagesArea";
 import InputArea from "./InputArea";
 import { Menu } from "lucide-react";
 import {
-  message_python,
   createSection,
   getSections,
   getSection,
   sendMessage,
 } from "@/services/chat/chatServices";
-import { CreateChat } from "@/services/python_server/pythonServer";
-import { data } from "autoprefixer";
 import { useToast } from "@/components/ui/ToastProvider";
-
-// FastAPI base URL and helpers
-const BASE_URL = "http://localhost:8000";
-const DEFAULT_WORKSPACE_ID = "demo";
-
-const getAuthToken = () => {
-  // Try common storage keys; adjust if your app stores under a different key
-  return (
-    (typeof window !== "undefined" &&
-      (localStorage.getItem("token") ||
-        localStorage.getItem("accessToken") ||
-        localStorage.getItem("AUTH_TOKEN"))) ||
-    ""
-  );
-};
-
-const getAuthHeader = () => {
-  const token = getAuthToken();
-  return token ? { Authorization: `Bearer ${token}` } : {};
-};
-
-async function apiUploadFile(file, workspaceId = DEFAULT_WORKSPACE_ID) {
-  const form = new FormData();
-  form.append("workspace_id", workspaceId);
-  form.append("file", file);
-
-  const res = await fetch(`${BASE_URL}/api/v1/upload`, {
-    method: "POST",
-    headers: {
-      ...getAuthHeader(),
-    },
-    body: form,
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Upload failed: ${res.status} ${text}`);
-  }
-  return res.json();
-}
-
-async function apiSearch(query, options = {}) {
-  const body = {
-    workspace_id: options.workspaceId || DEFAULT_WORKSPACE_ID,
-    query,
-    top_k: options.top_k ?? 10,
-    include_web: options.include_web ?? true,
-    rerank: options.rerank ?? true,
-    summarize: options.summarize ?? true,
-  };
-  const res = await fetch(`${BASE_URL}/api/v1/search`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...getAuthHeader(),
-    },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Search failed: ${res.status} ${text}`);
-  }
-  return res.json();
-}
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
   const [sections, setSections] = useState([]);
@@ -104,6 +39,7 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
   const router = useRouter();
 
   const { showToast } = useToast();
+  const { locale } = useLanguage();
 
   const LUNA_API_BASE =
     process.env.NEXT_PUBLIC_LUNA_API_URL || "http://localhost:5001";
@@ -220,8 +156,6 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
 
   const createNewSection = async () => {
     try {
-      // showToast("This feature is not for public use!")
-      // return;
       const response = await createSection();
       const newSection = response.data;
       setSections((prev) => [newSection, ...prev]);
@@ -236,7 +170,6 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
     try {
       setCurrentSection(section);
       const response = await getSection(section._id);
-      console.log(response, "res");
       setChats(response.data.data.chats);
     } catch (error) {
       console.error("Error loading section:", error);
@@ -312,6 +245,7 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
       const searchRes = await sendMessage(sectionToUse._id, {
         text: messageToSend,
         image: imageBase64, // Pass base64 string
+        language: locale,
       });
 
       console.log("API Response:", searchRes);

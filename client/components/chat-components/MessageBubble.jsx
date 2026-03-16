@@ -21,6 +21,15 @@ export default function MessageBubble({ chat, formatTime }) {
     return "No response available";
   };
 
+  const formatLocalizedLabels = (text) => {
+    if (!text) return text;
+    const unescaped = text.replace(/\\\*/g, "*");
+    return unescaped.replace(
+      /\*{0,2}\s*स्थिति\s*\(Status\)\s*:\s*\*{0,2}/g,
+      "**स्थिति (Status):** "
+    );
+  };
+
   const hasPredictionData = () => {
     return (
       chat.prediction?.has_prediction || (chat.condition && chat.confidence)
@@ -53,7 +62,7 @@ export default function MessageBubble({ chat, formatTime }) {
     };
   }, [isSpeaking]);
 
-  const messageText = getMessageText();
+  const messageText = formatLocalizedLabels(getMessageText());
 
   if (chat.isUser) {
     return (

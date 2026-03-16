@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=7)
     CLIENT_PORT: str = Field(default="3000")
     SERVER_PORT: str = Field(default="8000")
+    GEMINI_SERVICE_URL: str = Field(default="http://localhost:5001/api/gemini/generate")
     
     # CORS settings
     CORS_ORIGINS: List[str] = Field(default=["http://localhost:3000", "http://localhost:8000"])
