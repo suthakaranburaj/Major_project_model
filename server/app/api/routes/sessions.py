@@ -326,6 +326,8 @@ async def _handle_query(
             else:
                 response_data["condition"] = "Unknown"
                 response_data["confidence"] = 0.0
+                if prediction.get("error"):
+                    response_data["error"] = prediction.get("error")
 
         # Include message IDs if available
         if result.get("user_message_id"):

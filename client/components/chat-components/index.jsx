@@ -310,6 +310,33 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
         language: locale,
       });
 
+      if ((searchRes?.error || searchRes?.prediction?.error) && !searchRes?.reply) {
+        const rawError =
+          searchRes?.error ||
+          searchRes?.prediction?.error ||
+          "Failed to send message";
+        const errorText =
+          typeof rawError === "string" ? rawError : "Failed to send message";
+        showToast(errorText);
+
+        const aiMessageId = Date.now() + "-ai";
+        const aiMessage = {
+          _id: aiMessageId,
+          message: errorText,
+          reply: errorText,
+          prediction: null,
+          analysis: null,
+          isUser: false,
+          createdAt: new Date(),
+          webSources: [],
+          webSummary: "",
+          youtubeVideos: [],
+        };
+
+        setChats((prev) => [...prev, aiMessage]);
+        return;
+      }
+
       console.log("API Response:", searchRes);
 
       const analysis = searchRes?.analysis || null;

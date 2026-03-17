@@ -7,7 +7,7 @@ import os
 from fastapi import HTTPException
 from app.db.mongodb import mongodb
 from app.core import globals                       # <-- import the module, not the value
-from app.ml.predict import load_model, predict_ecg_with_probs, preprocess_image, CLASS_NAMES
+from app.ml.predict import load_model, predict_ecg_with_probs, preprocess_image, CLASS_NAMES, is_probably_ecg_image
 from app.ml.explainability import (
     generate_gradcam_heatmap,
     overlay_heatmap_on_image,
@@ -57,6 +57,14 @@ class MessagesController:
             
             try:
                 model = ML_MODEL or load_model()
+                is_ecg, meta = is_probably_ecg_image(temp_image_path)
+                if not is_ecg:
+                    logger.info(f"Rejected non-ECG image upload: {meta}")
+                    return {
+                        "error": "Image does not appear to be a valid ECG. Please upload a clear ECG image.",
+                        "has_prediction": False,
+                        "validation": meta,
+                    }
                 prediction, confidence, probs = predict_ecg_with_probs(
                     temp_image_path, model
                 )

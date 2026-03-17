@@ -7,7 +7,7 @@ import time
 from datetime import datetime
 import uuid
 import cv2
-from app.ml.predict import load_model, predict_ecg, predict_ecg_with_probs, preprocess_image, CLASS_NAMES
+from app.ml.predict import load_model, predict_ecg, predict_ecg_with_probs, preprocess_image, CLASS_NAMES, is_probably_ecg_image
 from app.ml.explainability import (
     generate_gradcam_heatmap,
     overlay_heatmap_on_image,
@@ -51,6 +51,10 @@ async def predict(file: UploadFile):
             model = load_model()
         else:
             model = PREDICTION_MODEL
+
+        is_ecg, _ = is_probably_ecg_image(tmp_path)
+        if not is_ecg:
+            raise HTTPException(status_code=400, detail="Image does not appear to be a valid ECG. Please upload a clear ECG image.")
         
         condition, confidence = predict_ecg(tmp_path, model)
         
@@ -94,6 +98,10 @@ async def predict_with_explain(
             model = load_model()
         else:
             model = PREDICTION_MODEL
+
+        is_ecg, _ = is_probably_ecg_image(tmp_path)
+        if not is_ecg:
+            raise HTTPException(status_code=400, detail="Image does not appear to be a valid ECG. Please upload a clear ECG image.")
 
         prediction, confidence, probs = predict_ecg_with_probs(tmp_path, model)
         probabilities = {

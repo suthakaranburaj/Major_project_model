@@ -12,6 +12,72 @@ logger = logging.getLogger(__name__)
 
 CLASS_NAMES = ['Myocardial Infarction', 'Abnormal Heartbeat', 'History of MI', 'Normal']
 
+def _colorfulness(img_bgr: np.ndarray) -> float:
+    """Estimate image colorfulness. Higher means more colorful."""
+    b, g, r = cv2.split(img_bgr.astype("float"))
+    rg = np.absolute(r - g)
+    yb = np.absolute(0.5 * (r + g) - b)
+    std_rg = np.std(rg)
+    std_yb = np.std(yb)
+    mean_rg = np.mean(rg)
+    mean_yb = np.mean(yb)
+    return float(np.sqrt(std_rg ** 2 + std_yb ** 2) + 0.3 * np.sqrt(mean_rg ** 2 + mean_yb ** 2))
+
+def is_probably_ecg_image(image_path: str) -> tuple[bool, dict]:
+    """
+    Heuristic gate to reject obvious non-ECG images (e.g., pets, scenery).
+    This is not a medical classifier; it just blocks clearly unrelated images.
+    """
+    img = cv2.imread(image_path)
+    if img is None:
+        return False, {"reason": "unreadable"}
+
+    # Standardize size for stable metrics
+    resized = cv2.resize(img, (256, 256))
+    gray = cv2.cvtColor(resized, cv2.COLOR_BGR2GRAY)
+    hsv = cv2.cvtColor(resized, cv2.COLOR_BGR2HSV)
+    saturation = hsv[:, :, 1].astype("float")
+
+    mean_brightness = float(np.mean(gray))
+    white_ratio = float(np.mean(gray > 200))
+    edges = cv2.Canny(gray, 50, 150)
+    edge_ratio = float(np.mean(edges > 0))
+    colorfulness = _colorfulness(resized)
+    mean_saturation = float(np.mean(saturation))
+
+    # Hard fail for very dark images with little white background
+    if mean_brightness < 80 and white_ratio < 0.1:
+        return False, {
+            "mean_brightness": mean_brightness,
+            "white_ratio": white_ratio,
+            "edge_ratio": edge_ratio,
+            "colorfulness": colorfulness,
+            "mean_saturation": mean_saturation,
+            "hard_fail": "dark_background",
+        }
+
+    # ECGs are typically low-color, high-contrast line drawings on a light background.
+    checks = {
+        "edge_ratio_ok": 0.005 <= edge_ratio <= 0.18,
+        "white_ratio_ok": white_ratio >= 0.25,
+        "colorfulness_ok": colorfulness <= 65.0,
+        "mean_saturation_ok": mean_saturation <= 60.0,
+        "brightness_ok": mean_brightness >= 110.0,
+    }
+    score = sum(1 for v in checks.values() if v)
+    is_ecg = score >= 3
+
+    meta = {
+        "mean_brightness": mean_brightness,
+        "white_ratio": white_ratio,
+        "edge_ratio": edge_ratio,
+        "colorfulness": colorfulness,
+        "mean_saturation": mean_saturation,
+        "score": score,
+        "checks": checks,
+    }
+    return is_ecg, meta
+
 def create_model():
     """Recreate the model architecture"""
     model = tf.keras.Sequential([
