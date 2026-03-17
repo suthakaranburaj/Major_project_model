@@ -70,6 +70,22 @@ export const sendMessage = async (sectionId, payload = {}) => {
   return resp;
 };
 
+export const sendMessageOffline = async (sectionId, payload = {}) => {
+  console.log(payload);
+  const text = payload.message || payload.text || "";
+  const image = payload.image || null;
+  const language = payload.language || null;
+  const resp = await apiClient.post(`/api/v1/sessions/${sectionId}/query-offline`, {
+    text,
+    image,
+    language,
+  });
+  if (resp.data) {
+    return resp.data;
+  }
+  return resp;
+};
+
 export const updateSectionTitle = (sectionId, payload) => {
   return apiClient.patch(`/api/v1/sessions/${sectionId}`, payload);
 };

@@ -30,6 +30,11 @@ async def auth_middleware(request: Request, call_next):
     
     if any(request.url.path.startswith(path) for path in public_paths):
         return await call_next(request)
+
+    # Offline chat endpoint should never require auth or DB access
+    if request.url.path.endswith("/query-offline"):
+        request.state.offline = True
+        return await call_next(request)
     
     try:
         # Get access token from cookies or headers
@@ -80,6 +85,12 @@ async def auth_middleware(request: Request, call_next):
         )
     except Exception as e:
         logger.error(f"Auth middleware error: {e}")
+        # If auth fails due to DB/network, allow offline chat routes to proceed
+        if request.url.path.endswith("/query") or request.url.path.endswith("/query-offline"):
+            request.state.offline = True
+            request.state.user = None
+            request.state.user_id = None
+            return await call_next(request)
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={"detail": "Internal server error"}

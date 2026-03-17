@@ -12,6 +12,7 @@ import {
   getSections,
   getSection,
   sendMessage,
+  sendMessageOffline,
 } from "@/services/chat/chatServices";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -242,7 +243,8 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
         }
       }
 
-      const searchRes = await sendMessage(sectionToUse._id, {
+      const messageFn = isOnline ? sendMessage : sendMessageOffline;
+      const searchRes = await messageFn(sectionToUse._id, {
         text: messageToSend,
         image: imageBase64, // Pass base64 string
         language: locale,

@@ -118,7 +118,7 @@ class MessagesController:
             }
 
     @staticmethod
-    async def send_query(session_id: str, text: str = "", image_data: str = None, language: Optional[str] = None) -> Dict[str, Any]:
+    async def send_query(session_id: str, text: str = "", image_data: str = None, language: Optional[str] = None, offline_only: bool = False) -> Dict[str, Any]:
         """Send a query with optional image data for prediction"""
         # persist user message
         now = datetime.now(pytz.UTC)
@@ -169,7 +169,12 @@ class MessagesController:
             "prediction": prediction_result
         }
 
-        user_msg_id = await mongodb.create_message(user_message)
+        user_msg_id = None
+        if not offline_only:
+            try:
+                user_msg_id = await mongodb.create_message(user_message)
+            except Exception as e:
+                logger.warning(f"Failed to persist user message (DB unavailable): {e}")
 
         # ---------- Generate assistant reply using local Mistral LLM ----------
         assistant_text = ""
@@ -227,7 +232,7 @@ class MessagesController:
                 assistant_text = "The medical assistant model is currently unavailable."
 
         # ---------- Enrich with Gemini + web search ----------
-        if content.strip():
+        if content.strip() and not offline_only:
             try:
                 system_prompt = (
                     "You are a medical assistant. The draft answer below was generated "
@@ -271,13 +276,19 @@ class MessagesController:
             "prediction": prediction_result
         }
 
-        assistant_msg_id = await mongodb.create_message(assistant_msg)
+        assistant_msg_id = None
+        if not offline_only:
+            try:
+                assistant_msg_id = await mongodb.create_message(assistant_msg)
+            except Exception as e:
+                logger.warning(f"Failed to persist assistant message (DB unavailable): {e}")
 
         # Update user message status to done
-        try:
-            await mongodb.update_message(user_msg_id, {"status": "done"})
-        except Exception:
-            pass
+        if user_msg_id and not offline_only:
+            try:
+                await mongodb.update_message(user_msg_id, {"status": "done"})
+            except Exception:
+                pass
 
         return {
             "user_message_id": user_msg_id,
