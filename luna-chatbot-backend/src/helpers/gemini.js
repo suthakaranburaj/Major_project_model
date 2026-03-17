@@ -8,18 +8,21 @@ import { STOCK_EXPERT_PROMPT } from "../prompts/stockexpert.js";
 import { RETIREMENT_TAX_EXPERT_PROMPT } from "../prompts/retierment_tax_expert.js";
 import { MEDISETU_PROMPT } from "../prompts/doc.js";
 import { generateExcalidrawFlowchart } from "./groq.js";
+import { searchWeb } from "./webSearch.js";
 
 import env from "../config/env.js";
 
 // Map of expert types to their corresponding prompts
 const EXPERT_PROMPTS = {
-  'research': MEDISETU_PROMPT,
+  'research': RESEARCH_ASSISTANT_PROMPT,
+  'medical': MEDISETU_PROMPT,
+  'triage': MEDISETU_PROMPT,
   'real-estate': REAL_ESTATE_EXPERT_PROMPT,
   'crypto': CRYPTO_EXPERT_PROMPT,
   'investment': INVESTMENT_EXPERT_PROMPT,
   'stock': STOCK_EXPERT_PROMPT,
   'retirement-tax': RETIREMENT_TAX_EXPERT_PROMPT,
-  'default': MEDISETU_PROMPT,
+  'default': RESEARCH_ASSISTANT_PROMPT,
 };
 
 const GEMINI_API_KEYS = [
@@ -468,6 +471,54 @@ async function processGeminiResponse(response) {
   }
 }
 
+function buildWebContextFromResults(results = [], maxChars = 4000) {
+  if (!Array.isArray(results) || results.length === 0) return '';
+  let out = '';
+  for (let i = 0; i < results.length; i += 1) {
+    const r = results[i] || {};
+    const title = typeof r.title === 'string' && r.title.trim() ? r.title.trim() : `Result ${i + 1}`;
+    const snippet = typeof r.snippet === 'string' ? r.snippet.trim() : '';
+    const url = typeof r.url === 'string' ? r.url.trim() : '';
+    const block = `[${i + 1}] ${title}\n${snippet}\n${url}\n\n`;
+    if (out.length + block.length > maxChars) break;
+    out += block;
+  }
+  return out.trim();
+}
+
+function buildWebFallbackSummary(results = [], maxItems = 5) {
+  const items = Array.isArray(results) ? results.slice(0, maxItems) : [];
+  if (items.length === 0) return '';
+  const lines = items.map((r, i) => {
+    const title = typeof r.title === 'string' && r.title.trim() ? r.title.trim() : `Result ${i + 1}`;
+    const snippet = typeof r.snippet === 'string' ? r.snippet.trim() : '';
+    return `- **${title}**${snippet ? ` — ${snippet}` : ''}`;
+  });
+  return `Top web results:\n\n${lines.join('\n')}`;
+}
+
+function mergeSources(primary = [], secondary = []) {
+  const merged = [];
+  const seen = new Set();
+  const pushSource = (src) => {
+    if (!src) return;
+    const url = typeof src === 'string' ? src : src.url;
+    if (!url || seen.has(url)) return;
+    seen.add(url);
+    if (typeof src === 'string') {
+      merged.push({ url: src, title: src });
+    } else {
+      merged.push({
+        url,
+        title: src.title || src.name || url
+      });
+    }
+  };
+  primary.forEach(pushSource);
+  secondary.forEach(pushSource);
+  return merged;
+}
+
 export function buildRequestBody(messages, systemPrompt = null, includeSearch = true) {
   const body = {
     contents: messages,
@@ -532,6 +583,63 @@ export function buildRequestBody(messages, systemPrompt = null, includeSearch = 
 
   console.log(`Built request body (search: false, model: ${MODEL_ID}):`, JSON.stringify(body, null, 2));
   return body;
+}
+
+function isLikelyNetworkError(error) {
+  const msg = String(error?.message || '').toLowerCase();
+  return (
+    msg.includes('fetch') ||
+    msg.includes('network') ||
+    msg.includes('enotfound') ||
+    msg.includes('econnrefused') ||
+    msg.includes('eai_again') ||
+    msg.includes('timeout')
+  );
+}
+
+async function generateWithLocalModel(messages, systemPrompt, options = {}) {
+  const localUrl = env.LOCAL_LLM_URL || 'http://localhost:8000/api/v1/llm/chat';
+  const localMessages = [];
+
+  if (systemPrompt && typeof systemPrompt === 'string') {
+    localMessages.push({ role: 'system', content: systemPrompt });
+  }
+
+  for (const msg of messages || []) {
+    const role = msg?.role === 'model' ? 'assistant' : msg?.role;
+    if (!role) continue;
+    const parts = Array.isArray(msg?.parts) ? msg.parts : [];
+    const text = parts.map(p => (typeof p?.text === 'string' ? p.text : '')).join(' ').trim();
+    if (!text) continue;
+    localMessages.push({ role, content: text });
+  }
+
+  const body = {
+    messages: localMessages.length ? localMessages : [{ role: 'user', content: String(options.prompt || '') }],
+    prefer_local: true
+  };
+
+  const response = await fetch(localUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+  if (!response.ok) {
+    const txt = await response.text().catch(() => '');
+    throw new Error(`Local LLM error ${response.status}: ${txt || response.statusText}`);
+  }
+
+  const data = await response.json().catch(() => ({}));
+  const text = data?.text || data?.content || '';
+  return {
+    content: text,
+    sources: [],
+    timestamp: new Date().toISOString(),
+    processingTime: 0,
+    attempts: 1,
+    modelSource: 'local'
+  };
 }
 
 async function fetchWithTimeout(url, options, timeout = CONFIG.REQUEST_TIMEOUT) {
@@ -742,7 +850,22 @@ export async function generateContent(
       });
     }
 
+    const includeSearch = options.includeSearch !== false;
+    let webResults = [];
+    let webContext = '';
+    if (includeSearch && prompt && typeof prompt === 'string') {
+      try {
+        webResults = await searchWeb(prompt, { num: 5 });
+        webContext = buildWebContextFromResults(webResults, 4000);
+      } catch (e) {
+        console.warn('Web search failed:', e?.message || e);
+      }
+    }
+
     let composedPrompt = prompt || '';
+    if (webContext) {
+      composedPrompt += `\n\n--- Web Search Sources ---\n${webContext}\n\nUse the sources above when relevant and cite them like [1], [2].`;
+    }
     if (uploadedText) {
       composedPrompt += `\n\n--- Uploaded Files Text ---\n${uploadedText}`;
     }
@@ -773,6 +896,7 @@ export async function generateContent(
     let lastError = null;
     let attemptsCount = 0;
     const maxAttempts = Math.min(GEMINI_API_KEYS.length * 2, 5); // Limit total attempts
+    const allowLocalFallback = options.allowLocalFallback !== false;
 
     // Retry logic with exponential backoff
     while (attemptsCount < maxAttempts) {
@@ -852,9 +976,18 @@ export async function generateContent(
             continue;
           } else {
             // Last attempt - return with helpful message
-            result.content = 'No content generated. This might be due to safety filters or the prompt being too restrictive.';
+            const fallbackSummary = buildWebFallbackSummary(webResults);
+            result.content = fallbackSummary || 'No content generated. This might be due to safety filters or the prompt being too restrictive.';
             result.warning = 'EMPTY_CONTENT';
           }
+        }
+
+        if (Array.isArray(webResults) && webResults.length > 0) {
+          const externalSources = webResults.map((r) => ({
+            url: r.url,
+            title: r.title || r.displayLink || r.url
+          }));
+          result.sources = mergeSources(Array.isArray(result.sources) ? result.sources : [], externalSources);
         }
 
         // Update chat history only on successful response with content
@@ -890,6 +1023,22 @@ export async function generateContent(
         lastError = error;
         console.error(`Attempt ${attemptsCount} failed:`, error.message);
 
+        if (allowLocalFallback && isLikelyNetworkError(error)) {
+          console.warn('Network error detected. Falling back to local model.');
+          try {
+            const localResult = await generateWithLocalModel(messages, selectedSystemPrompt, {
+              userId,
+              prompt
+            });
+            localResult.processingTime = Date.now() - startTime;
+            localResult.attempts = attemptsCount;
+            return localResult;
+          } catch (localError) {
+            lastError = localError;
+            break;
+          }
+        }
+
         // For non-retryable errors, break immediately
         if (!error.message.includes('timeout') && !error.message.includes('fetch')) {
           break;
@@ -905,6 +1054,19 @@ export async function generateContent(
 
     // All attempts failed
     console.error('All attempts failed:', lastError);
+    if (allowLocalFallback && isLikelyNetworkError(lastError)) {
+      try {
+        const localResult = await generateWithLocalModel(messages, selectedSystemPrompt, {
+          userId,
+          prompt
+        });
+        localResult.processingTime = Date.now() - startTime;
+        localResult.attempts = attemptsCount;
+        return localResult;
+      } catch (localError) {
+        lastError = localError;
+      }
+    }
     return {
       content: `Error: ${lastError?.message || 'All API attempts failed'}`,
       sources: [],

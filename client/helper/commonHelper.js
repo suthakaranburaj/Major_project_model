@@ -110,6 +110,9 @@ const createApiClient = (baseURL) => {
           // Clear auth data and redirect to login
           if (typeof window !== "undefined") {
             localStorage.removeItem("user");
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("refresh_token");
+            localStorage.removeItem("token");
             window.location.href = "/login";
           }
           return Promise.reject(refreshError);

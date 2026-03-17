@@ -86,6 +86,9 @@ export function AuthProvider({ children }) {
   const clearAuthData = () => {
     setUser(null);
     localStorage.removeItem("user");
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("refresh_token");
+    localStorage.removeItem("token");
   };
 
   // Login function

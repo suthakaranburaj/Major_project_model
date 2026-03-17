@@ -18,7 +18,7 @@ export default function MessageBubble({ chat, formatTime }) {
   const getMessageText = () => {
     if (chat.reply) return chat.reply;
     if (chat.message) return chat.message;
-    return "No response available";
+    return "";
   };
 
   const formatLocalizedLabels = (text) => {
@@ -270,9 +270,9 @@ export default function MessageBubble({ chat, formatTime }) {
                   </h4>
                 </div>
                 {chat.webSummary && (
-                  <p className="text-xs text-slate-600 dark:text-slate-300 mb-2">
-                    {chat.webSummary}
-                  </p>
+                  <div className="text-xs text-slate-600 dark:text-slate-300 mb-2 whitespace-pre-wrap leading-relaxed">
+                    <ReactMarkdown>{chat.webSummary}</ReactMarkdown>
+                  </div>
                 )}
                 {normalizedWebSources.length > 0 && (
                   <div className="space-y-1">
