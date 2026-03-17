@@ -5,6 +5,7 @@ import {
   ShieldCheck,
   Wifi,
   WifiOff,
+  PhoneCall,
 } from "lucide-react";
 
 export default function ChatHeader({
@@ -12,6 +13,9 @@ export default function ChatHeader({
   isSidebarOpen,
   setIsSidebarOpen,
   isOnline,
+  vapiReady = false,
+  isCalling = false,
+  onToggleCall,
   showMenu = true,
 }) {
   if (!currentSection) return null;
@@ -47,9 +51,24 @@ export default function ChatHeader({
           </div>
         </div>
       </div>
-      <button className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
-        <MoreHorizontal className="w-5 h-5" />
-      </button>
+      <div className="flex items-center gap-2">
+        <button
+          onClick={onToggleCall}
+          disabled={!vapiReady || !onToggleCall}
+          className={`inline-flex items-center gap-2 px-3 py-2 rounded-full text-xs font-semibold transition-colors ${
+            vapiReady
+              ? "bg-emerald-600 text-white hover:bg-emerald-700"
+              : "bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-500 cursor-not-allowed"
+          }`}
+          title={vapiReady ? "Call AI Doctor" : "Vapi not configured"}
+        >
+          <PhoneCall className="w-3.5 h-3.5" />
+          {isCalling ? "End Call" : "Call AI Doctor"}
+        </button>
+        <button className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
+          <MoreHorizontal className="w-5 h-5" />
+        </button>
+      </div>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import Sidebar from "./sidebar";
 import ChatHeader from "./ChatHeader";
 import MessagesArea from "./MessagesArea";
 import InputArea from "./InputArea";
-import { Menu } from "lucide-react";
+import { Menu, Mic, PhoneCall, PhoneOff,Bot } from "lucide-react";
 import {
   createSection,
   getSections,
@@ -33,6 +33,9 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
   const [includeYouTube, setIncludeYouTube] = useState(false);
   const [includeEcgUpload, setIncludeEcgUpload] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
+  const [vapiReady, setVapiReady] = useState(false);
+  const [isCalling, setIsCalling] = useState(false);
+  const vapiRef = useRef(null);
 
   const messagesEndRef = useRef(null);
   const recognitionRef = useRef(null);
@@ -106,6 +109,63 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
       if (silenceTimeoutRef.current) clearTimeout(silenceTimeoutRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    const publicKey = process.env.NEXT_PUBLIC_VAPI_PUBLIC_KEY;
+    if (!publicKey || typeof window === "undefined") return;
+
+    import("@vapi-ai/web")
+      .then((mod) => {
+        if (!mounted) return;
+        const Vapi = mod?.default || mod;
+        vapiRef.current = new Vapi(publicKey);
+        setVapiReady(true);
+        vapiRef.current.on?.("call-start", () => setIsCalling(true));
+        vapiRef.current.on?.("call-end", () => setIsCalling(false));
+        vapiRef.current.on?.("error", () => setIsCalling(false));
+      })
+      .catch((err) => {
+        console.error("Failed to load Vapi SDK:", err);
+      });
+
+    return () => {
+      mounted = false;
+      try {
+        vapiRef.current?.stop?.();
+      } catch (_) {
+        // ignore
+      }
+      vapiRef.current = null;
+    };
+  }, []);
+
+  const toggleVapiCall = async () => {
+    if (!vapiRef.current) return;
+    const assistantId = process.env.NEXT_PUBLIC_VAPI_ASSISTANT_ID;
+    if (!assistantId) {
+      console.warn("Missing NEXT_PUBLIC_VAPI_ASSISTANT_ID");
+      return;
+    }
+    try {
+      if (isCalling) {
+        await vapiRef.current.stop?.();
+        return;
+      }
+      try {
+        const assistantOverrides = {
+          variableValues: { language: locale },
+        };
+        await vapiRef.current.start?.(assistantId, assistantOverrides);
+      } catch (startError) {
+        console.warn("Vapi start with language metadata failed, retrying:", startError);
+        await vapiRef.current.start?.(assistantId);
+      }
+    } catch (err) {
+      console.error("Vapi call failed:", err);
+      setIsCalling(false);
+    }
+  };
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -519,6 +579,9 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
           isSidebarOpen={isSidebarOpen}
           setIsSidebarOpen={setIsSidebarOpen}
           isOnline={isOnline}
+          vapiReady={vapiReady}
+          isCalling={isCalling}
+          onToggleCall={toggleVapiCall}
         />
 
         {/* Toggle sidebar button for desktop when sidebar is closed */}
@@ -543,6 +606,63 @@ export function ChatInterface({ isSidebarOpen, setIsSidebarOpen }) {
           />
           <div ref={messagesEndRef} />
         </div>
+
+        {isCalling && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center">
+            <div className="absolute inset-0 bg-slate-900/40 dark:bg-slate-950/50 backdrop-blur-sm" />
+            <div className="relative mx-4 w-full max-w-md rounded-3xl border border-emerald-200/60 dark:border-emerald-900/60 bg-white/90 dark:bg-slate-900/90 shadow-2xl backdrop-blur-xl">
+              <div className="p-6 text-center">
+                <div className="mx-auto mb-4 h-20 w-20 rounded-full bg-gradient-to-br from-emerald-500 to-green-500 flex items-center justify-center shadow-lg shadow-emerald-500/30">
+                  <Bot className="h-9 w-9 text-white" />
+                </div>
+                <div className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+                  AI Doctor Call Active
+                </div>
+                <div className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  Speak naturally. I am listening.
+                </div>
+
+                <div className="mt-6 flex items-end justify-center gap-2">
+                  {Array.from({ length: 7 }).map((_, idx) => (
+                    <div
+                      key={`voice-bar-${idx}`}
+                      className="voice-bar w-2 rounded-full bg-emerald-500/80 dark:bg-emerald-400/80"
+                      style={{ animationDelay: `${idx * 0.12}s` }}
+                    />
+                  ))}
+                </div>
+
+                <button
+                  onClick={toggleVapiCall}
+                  className="mt-6 inline-flex items-center gap-2 rounded-full bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 transition-colors"
+                >
+                  <PhoneOff className="w-3.5 h-3.5" />
+                  End Call
+                </button>
+              </div>
+            </div>
+            <style jsx>{`
+              @keyframes voiceBar {
+                0% {
+                  height: 6px;
+                  opacity: 0.5;
+                }
+                50% {
+                  height: 24px;
+                  opacity: 1;
+                }
+                100% {
+                  height: 10px;
+                  opacity: 0.6;
+                }
+              }
+              .voice-bar {
+                height: 10px;
+                animation: voiceBar 1.1s ease-in-out infinite;
+              }
+            `}</style>
+          </div>
+        )}
 
         {/* Input Area */}
         <InputArea
