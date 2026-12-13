@@ -129,9 +129,8 @@ from Kaggle using a `kaggle.json` API key.
 ### Dataset credit
 
 Training images come from the public Kaggle ECG-image datasets with the folder
-structure/counts above — referenced in this code as
-[`suthakaranburaj/ecg-images-dataset`](https://www.kaggle.com/datasets/suthakaranburaj/ecg-images-dataset),
-the same structure as
+structure/counts above — referenced in this code (`kaggle_downloader.py`) as
+`suthakaranburaj/ecg-images-dataset`, the same structure as
 [ECG Images Dataset of Cardiac Patients](https://www.kaggle.com/datasets/evilspirit05/ecg-analysis)
 and [Cardiovascular ECG Images](https://www.kaggle.com/datasets/jayaprakashpondy/ecgimages).
 Credit to those dataset creators. The dataset itself is not redistributed here;
