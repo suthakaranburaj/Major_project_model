@@ -107,6 +107,10 @@ plus optional Google OAuth / Cloudinary / Razorpay keys.
 (default `http://localhost:8000`), `MONGODB_URI`, `JWT_SECRET`, and optional
 keys for Gemini, Google OAuth/Maps, Razorpay and Vapi.
 
+`master-app/global_server/`: requires `MONGO_URI` (no default — never
+hard-code credentials) and optional `MONGO_DB`. See
+`master-app/global_server/.env.example`.
+
 ## Training / dataset
 
 The dataset is **not in this repo** (it is git-ignored) — download it and place

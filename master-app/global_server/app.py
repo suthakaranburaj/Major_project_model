@@ -85,8 +85,16 @@ app.config['MAX_CONTENT_LENGTH'] = 200 * 1024 * 1024  # 200MB max
 app.json_encoder = MongoJSONEncoder
 
 # MONGO: MongoDB connection settings
-MONGO_URI = os.environ.get('MONGO_URI', 'mongodb+srv://tanmayykishor456_db_user:tanmay123@cluster0.tshoke6.mongodb.net/')
+# Set MONGO_URI in your environment (e.g. an uncommitted .env / shell variable).
+# Never hard-code a connection string with credentials in source code.
+MONGO_URI = os.environ.get('MONGO_URI')
 MONGO_DB = os.environ.get('MONGO_DB', 'cluster0')
+
+if not MONGO_URI:
+    raise RuntimeError(
+        "MONGO_URI environment variable is not set. "
+        "Set it to your MongoDB connection string (see .env.example) before running this server."
+    )
 
 # Create directories
 for folder in ['models', 'logs', 'hospital_weights', 'static/test_results', 'test_data']:
